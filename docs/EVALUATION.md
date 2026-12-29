@@ -1,0 +1,281 @@
+# PrivWard — Real-World Open-Source Evaluation & False-Positive Benchmark
+
+> **Date Scanned:** 2026-12-29  
+> **PrivWard Commit:** `ca4aedcd4d24467be1349817cde6d30941afebc4` (CLI `0.1.0`, DPDP catalogue `2026.12.1`)  
+> **Engines Verified Locally:** `opengrep` `2.2.0` · `gitleaks` `8.30.1` · `checkov` `3.4.20` *(skipped cleanly on repos with zero `.tf` files)*  
+> **Scope Note:** No PrivWard scanner code or rules were modified for this evaluation. All external repositories were shallow-cloned (`git clone --depth 1`) into an isolated scratch directory outside the git repository and scanned read-only via `uv run --offline privward scan <target> --format json --output <out.json>`.
+
+---
+
+## 1. Executive Summary
+
+- **8 public GitHub repositories** spanning FastAPI, full-stack FastAPI+React/TS, and Next.js were scanned (**1,592 files**, **7,196 ms** cumulative wall time, **0 scanner warnings**).
+  - **Initial cohort (4 canonical starters/examples):** Produced **0** `PW001`–`PW003` findings — indicating very low noise on minimal templates, but leaving `PW001`–`PW003` precision undefined (`0/0`).
+  - **Supplemental cohort (4 richer OSS boilerplates/libraries):** Added transparently (without hiding the 0-hit baseline) to stress-test `PW001`–`PW003` on real application scripts, seeders, Sentry, and Mixpanel integrations.
+- **Measured `PW001`–`PW003` precision (100% manually inspected, `n = 6`):**
+  - **`PW001` (logs):** **2 TP / 4 FP / 0 Uncertain → Precision `2 / 6 = 33.3%` (`0.3333`)** *(small sample: `PW001-PY` = `0/2`, `PW001-JS` = `2/4`)*.
+  - **`PW002` (browser storage):** `0` findings → Precision **`N/A (0/0)`**.
+  - **`PW003` (analytics/telemetry):** `0` findings → Precision **`N/A (0/0)`**.
+  - **Overall `PW001`–`PW003`:** **2 TP / 4 FP / 0 Uncertain → Precision `2 / 6 = 33.3%` (`0.3333`)**.
+- **Separate non-`PW001–PW003` outputs (never conflated with code-rule FPs):**
+  - **`PW004` (Terraform/Checkov):** `0` findings (`0` `.tf` files across all 8 repos).
+  - **`PW005` (Gitleaks):** `27` findings across 5 repos — **100% redacted** (`evidence.redacted: true`) in PrivWard JSON output. All 27 appear in non-production paths (`docs/`, `tests/`, `.env*`, mock-SAML CI workflow, OpenAPI `"example"` dict). Precision was **not computed** for `PW005` because external liveness of test/example literals was not verified.
+  - **`PW006` (missing `.privward.yaml`):** `8` `PW006-01` (`info`) advisories (1 per repo). Expected because none of these external repos adopt PrivWard; excluded from precision/FP calculations.
+- **Recall / F1 limitation:** Real-world **recall and F1 cannot be computed** on unlabeled open-source repositories because ground-truth labels for all privacy issues do not exist. Known synthetic recall exists only from `scripts/eval_fixtures.py` (Section 4). Manual spot-checks did uncover concrete qualitative false negatives / coverage gaps (Section 5).
+
+---
+
+## 2. Scanned Repositories & Raw CLI Results
+
+Cloned read-only (`--depth 1`) to `/Users/saksham/.gemini/antigravity/brain/9c65b620-2928-4b2d-ba87-24c070742351/scratch/oss_repos/` (kept outside the PrivWard repo; our own conversation scratch dir was used because standard sandbox isolation blocks writing to the coordinator's brain dir).
+
+### 2.1 Repository Metadata
+
+| Cohort | Repository | GitHub URL | Commit SHA (`HEAD`) | Commit Date | Stack |
+|---|---|---|---|---|---|
+| Primary | `full-stack-fastapi-template` | https://github.com/fastapi/full-stack-fastapi-template.git | `7578e890e346fad139e34ce8900fd6b72ef7ccb1` | `2026-12-21T23:02:56Z` | FastAPI + React/TS |
+| Primary | `fastapi-realworld-example-app` | https://github.com/nsidnev/fastapi-realworld-example-app.git | `029eb7781c60d5f563ee8990a0cbfb79b244538c` | `2022-08-21T02:23:41Z` | FastAPI (Python) |
+| Primary | `nextjs-subscription-payments` | https://github.com/vercel/nextjs-subscription-payments.git | `bdd0813206e47e6b218d42f15a7976c8a0d3c3eb` | `2025-01-23T09:21:42-06:00` | Next.js + Supabase + Stripe |
+| Primary | `commerce` | https://github.com/vercel/commerce.git | `f7521d57d29f0eb3d23c1399cf9bb299d61fcd21` | `2026-10-19T13:00:02-04:00` | Next.js Commerce |
+| Supplemental | `fastapi-users` | https://github.com/fastapi-users/fastapi-users.git | `e9c57ff7ff2fd385bb0f6f795b524e9736b64290` | `2026-08-17T08:26:27+02:00` | FastAPI auth library |
+| Supplemental | `fastapi-boilerplate` | https://github.com/benavlabs/fastapi-boilerplate.git | `2d0ca1a79a09f6b4ec2c23520d6d63496536489a` | `2026-10-25T17:48:50-03:00` | FastAPI backend boilerplate |
+| Supplemental | `Next-js-Boilerplate` | https://github.com/ixartz/Next-js-Boilerplate.git | `bdb82ed7a8527830f67c11cd9964d57386f30d97` | `2026-12-19T18:45:53+01:00` | Next.js + Sentry + Clerk |
+| Supplemental | `saas-starter-kit` | https://github.com/boxyhq/saas-starter-kit.git | `abc9b686823cbfb4973c79bc36fea37a3244be6c` | `2026-05-08T23:28:06+01:00` | Next.js + Prisma + Sentry + Mixpanel |
+
+### 2.2 Scan Performance & Findings by Rule (`2026-12-29`)
+
+| Repository | Files Scanned | Total (ms) | Opengrep (ms) | Gitleaks (ms) | PW001 | PW002 | PW003 | PW004 | PW005 | PW006* | Warnings |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| `full-stack-fastapi-template` | 239 | 950 | 557 | 316 | 0 | 0 | 0 | 0 | 0 | 1 | 0 |
+| `fastapi-realworld-example-app` | 124 | 611 | 429 | 127 | 0 | 0 | 0 | 0 | 0 | 1 | 0 |
+| `nextjs-subscription-payments` | 84 | 477 | 357 | 79 | 0 | 0 | 0 | 0 | 1 | 1 | 0 |
+| `commerce` | 76 | 410 | 305 | 66 | 0 | 0 | 0 | 0 | 0 | 1 | 0 |
+| **Subtotal — Primary (4)** | **523** | **2,448** | — | — | **0** | **0** | **0** | **0** | **1** | **4** | **0** |
+| `fastapi-users` | 149 | 693 | 479 | 155 | 0 | 0 | 0 | 0 | 16 | 1 | 0 |
+| `fastapi-boilerplate` | 498 | 2,105 | 1,334 | 606 | 2 | 0 | 0 | 0 | 7 | 1 | 0 |
+| `Next-js-Boilerplate` | 99 | 756 | 300 | 407 | 0 | 0 | 0 | 0 | 1 | 1 | 0 |
+| `saas-starter-kit` | 323 | 1,194 | 743 | 353 | 4 | 0 | 0 | 0 | 2 | 1 | 0 |
+| **Subtotal — Supplemental (4)** | **1,069** | **4,748** | — | — | **6** | **0** | **0** | **0** | **26** | **4** | **0** |
+| **Total (8 repos)** | **1,592** | **7,196** | — | — | **6** | **0** | **0** | **0** | **27** | **8** | **0** |
+
+*\*`PW006` entries are all `PW006-01` (`info`, `missing: .privward.yaml`) advisories, not code-rule findings.*  
+*\*\*`Checkov` ran in `0 ms` with `version: null` on every repo because `CheckovAdapter` targets `.tf` files only, and none of the 8 repos contain Terraform files (some contain `Dockerfile` / `docker-compose.yml`, which `CheckovAdapter` does not currently scan).*
+
+Skipped-file summary from JSON reports (`oversized=0`, `unreadable=0`, `limit_reached=false` across all 8 repos):
+- `full-stack-fastapi-template`: `symlinks=4`, `ignored=2`, `binary=9`
+- `fastapi-realworld-example-app`: `ignored=1`, `binary=1`
+- `nextjs-subscription-payments`: `ignored=1`, `binary=6`
+- `commerce`: `ignored=1`, `binary=2`
+- `fastapi-users`: `ignored=1`, `binary=2`
+- `fastapi-boilerplate`: `ignored=1`, `binary=13`
+- `Next-js-Boilerplate`: `ignored=1`, `binary=19`
+- `saas-starter-kit`: `ignored=1`, `binary=4`
+
+Scan UTC timestamps: `2026-12-29T11:00:24Z`–`2026-12-29T11:00:27Z` (primary 4) and `2026-12-29T11:01:45Z`–`2026-12-29T11:01:50Z` (supplemental 4).
+
+---
+
+## 3. Manual Classification of Every `PW001`, `PW002`, and `PW003` Finding
+
+All **6** `PW001`–`PW003` findings (`6` `PW001`, `0` `PW002`, `0` `PW003`) were manually inspected along with their full Opengrep `--dataflow-traces` paths.
+
+Classification definitions:
+- **`TP`:** Genuine privacy/security exposure risk worth developer review.
+- **`FP`:** Clear false positive (no personal data actually reaches the sink, or synthetic generator misclassified as a PII field).
+- **`Uncertain`:** Requires runtime/business context that static source inspection cannot resolve.
+
+| # | Repo | Rule / Sub-Rule | Location | Logged Line | Opengrep Taint Trace Summary | Verdict | Reason |
+|---:|---|---|---|---|---|---|---|
+| 1 | `fastapi-boilerplate` | `PW001` / `PW001-PY-LOG-TAINT` | `backend/scripts/canonicalize_emails.py:90` | `logger.info(f"Addresses rewritten: {len(rewrites)}. {INDEX_NAME} is in place.")` | `User.email` (L40) → `stored` (L42, L69) → `rewrites` (L78–L80) → `len(rewrites)` (L90) | **`FP`** | Logs an **integer row count** (`len(rewrites)`), never any email address. Missing `len(...)` sanitizer in `pw001_logs.yaml`. |
+| 2 | `fastapi-boilerplate` | `PW001` / `PW001-PY-LOG-TAINT` | `backend/scripts/unlock_account.py:105` | `logger.info(f"Login lockout cleared for {len(cleared)} identifiers of one account.")` | `select(User.username, User.email)` (L90) → `found` (L89) → `account` (L94) → `len(cleared)` (L105) | **`FP`** | Logs a **constant integer count** (`len((str(account.username), str(account.email))) == 2`), zero personal data. Missing `len(...)` sanitizer. |
+| 3 | `saas-starter-kit` | `PW001` / `PW001-JS-LOG-TAINT` | `delete-team.js:395` | `console.log('Deleting user:', user.email);` | `user.email` (L395) → `console.log(...)` (L395) | **`TP`** | Emits unmasked `user.email` to stdout during account deletion, even though L387 already logs the opaque `user.id`. CLI script (not HTTP handler), so log retention depends on operator environment, but still worth developer review. |
+| 4 | `saas-starter-kit` | `PW001` / `PW001-JS-LOG-TAINT` | `delete-team.js:401` | `console.log('User deleted:', user.email);` | `user.email` (L401) → `console.log(...)` (L401) | **`TP`** | Same as #3: writes unmasked `user.email` directly to stdout after deleting the user record; should log `user.id` instead. |
+| 5 | `saas-starter-kit` | `PW001` / `PW001-JS-LOG-TAINT` | `prisma/seed.ts:50` | `console.error('Duplicate email', email);` | `faker.internet.email()` (L33) → `email` (L33) → `console.error(...)` (L50) | **`FP`** | Opengrep matched the method call `faker.internet.email()` as source pattern `$OBJ.email` inside a synthetic DB seed script (`prisma/seed.ts`, called with `admin@example.com`, `user@example.com`, and faker-generated addresses). |
+| 6 | `saas-starter-kit` | `PW001` / `PW001-JS-LOG-TAINT` | `prisma/seed.ts:148` | `console.log('Seeded invitations', newInvitations.length);` | `faker.internet.email()` (L133) → `invitation` (L129) → `newInvitations.push(invitation)` (L141) → `newInvitations.length` (L148) | **`FP`** | **Double FP:** (a) `faker.internet.email()` falsely matched `$OBJ.email`, and (b) `newInvitations.length` is an **integer array count**, not personal data. Missing `.length` sanitizer. |
+
+### 3.1 Redacted `PW005` (Gitleaks) Context Summary
+
+All **27** `PW005` findings had `evidence.redacted: true` in PrivWard's JSON reports. **No secret literals are reproduced here.**
+
+| Repo | Total PW005 | `docs/` | `tests/` | `.env*` | `.github/` CI | `src/` | Notes (strictly redacted) |
+|---|---:|---:|---:|---:|---:|---:|---|
+| `nextjs-subscription-payments` | 1 | 0 | 0 | 1 | 0 | 0 | `.env.local.example:4` — `NEXT_PUBLIC_SUPABASE_ANON_KEY` (JWT format, redacted) |
+| `fastapi-users` | 16 | 12 | 3 | 0 | 0 | 1 | 12 doc examples, 3 unit-test keys/tokens, 1 OpenAPI `"example"` dict (`fastapi_users/authentication/transport/bearer.py:39`, redacted) |
+| `fastapi-boilerplate` | 7 | 0 | 7 | 0 | 0 | 0 | All 7 in `backend/tests/` (`generic-api-key`, redacted) |
+| `Next-js-Boilerplate` | 1 | 0 | 0 | 1 | 0 | 0 | `.env:9` — `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY` under `# FIXME: Configure environment variables` (redacted) |
+| `saas-starter-kit` | 2 | 0 | 0 | 1 | 1 | 0 | `.env.example:4` (`NEXTAUTH_SECRET`, redacted) + `.github/workflows/main.yml:66` (`PRIVATE_KEY` env var for `boxyhq/mock-saml:1.3.9` CI mock container, redacted) |
+| **Total** | **27** | **12** | **10** | **3** | **1** | **1** | **27/27 `evidence.redacted: true`** |
+
+*(Classification as TP/FP was intentionally omitted for `PW005` because validating whether committed test/doc/mock keys are unused/dummy or ever reused externally is out of scope for static code inspection.)*
+
+---
+
+## 4. Measured Precision vs. Synthetic Fixture Baseline
+
+### 4.1 Real-World OSS Benchmark (`n = 8` repos, `1,592` files)
+
+| Rule Category | Findings | TP | FP | Uncertain | Measured Precision `TP / (TP + FP)` | Recall / F1 |
+|---|---:|---:|---:|---:|---|---|
+| `PW001` (`PW001-PY-LOG-TAINT`) | 2 | 0 | 2 | 0 | `0 / 2 = 0.0%` (`0.0000`) | Cannot compute (unlabeled) |
+| `PW001` (`PW001-JS-LOG-TAINT`) | 4 | 2 | 2 | 0 | `2 / 4 = 50.0%` (`0.5000`) | Cannot compute (unlabeled) |
+| **`PW001` (combined)** | **6** | **2** | **4** | **0** | **`2 / 6 = 33.3%` (`0.3333`)** | Cannot compute (unlabeled) |
+| `PW002` (browser storage) | 0 | 0 | 0 | 0 | `N/A (0/0)` | Cannot compute (unlabeled) |
+| `PW003` (analytics/telemetry) | 0 | 0 | 0 | 0 | `N/A (0/0)` | Cannot compute (unlabeled) |
+| **Overall Code Privacy (`PW001`–`PW003`)** | **6** | **2** | **4** | **0** | **`2 / 6 = 33.3%` (`0.3333`)** | **Cannot compute (unlabeled)** |
+| `PW004` (Terraform/Checkov) | 0 | — | — | — | `N/A (0 .tf files)` | Not evaluated |
+| `PW005` (Gitleaks secrets) | 27 | — | — | — | Not computed *(see §3.1)* | Not evaluated |
+| `PW006` (missing `.privward.yaml` advisory) | 8 | — | — | — | *Excluded (governance advisory, not code FP)* | `N/A` |
+
+> **Statistical Caution:** `n = 6` is far too small to treat `33.3%` as a general population precision rate. Notice that **3 of the 4 FPs (75%)** stem from one exact missing sanitizer class (`len(...)` / `.length`), and **2 of the 4 FPs** come from a single synthetic-data method name (`faker.internet.email()`).
+
+### 4.2 Synthetic Reference Fixture Baseline (`scripts/eval_fixtures.py`, measured 2026-12-29)
+
+For context only — **do not conflate synthetic fixture metrics with real-world OSS accuracy**:
+
+- Evaluated rules: `PW001`, `PW002`, `PW003` across 4 synthetic suites (`vulnerable-python`, `secure-python`, `vulnerable-nextjs`, `secure-nextjs`):
+  - `vulnerable-python`: TP=6, FP=0, FN=0, P=1.0000, R=1.0000, F1=1.0000, 612 ms *(+1 `PW006` advisory)*
+  - `secure-python`: TP=0, FP=0, FN=0, P/R/F1=null, 386 ms
+  - `vulnerable-nextjs`: TP=7, FP=0, FN=0, P=1.0000, R=1.0000, F1=1.0000, 405 ms *(+1 `PW006` advisory)*
+  - `secure-nextjs`: TP=0, FP=0, FN=0, P/R/F1=null, 394 ms *(+1 `PW006` advisory)*
+  - **Synthetic Overall:** **TP=13, FP=0, FN=0, Precision=`1.0000`, Recall=`1.0000`, F1=`1.0000`, Exact-line accuracy=`1.0000`, Total=`1,797 ms`, Peak RSS=`33.92 MiB`.**
+
+The contrast between `100%` synthetic precision and `33.3%` on these `6` real-world `PW001` hits highlights why real-world OSS benchmarking is essential: synthetic suites rarely include `len(collection)` logging, `faker.internet.email()` seeders, exception-mediated log leaks, or SDK init options like `maskAllInputs: false`.
+
+---
+
+## 5. Observed Qualitative Coverage Gaps (False Negatives / Near-Misses)
+
+Although recall cannot be quantified on unlabeled repos, manual spot-checks surfaced **4 concrete real-world patterns** that current rules miss:
+
+1. **Exception-mediated email leak (`PW001` gap):**
+   - `fastapi-boilerplate/backend/scripts/canonicalize_emails.py:72-76, 98-99`: builds `SeedError(f"... {', '.join(shared)} ...")` containing duplicate user email addresses and later executes `logger.error(str(error))` in `main()`. Missed because Opengrep intra-file taint did not propagate through `raise SeedError(...)` → `except SeedError as error:` across functions — even while falsely flagging `len(rewrites)` in the same file (L90).
+2. **Auth bearer token in `localStorage` (`PW002` gap):**
+   - `full-stack-fastapi-template/frontend/src/hooks/useAuth.ts:45`: `localStorage.setItem("access_token", response.data.access_token)`. Exposes bearer tokens to XSS; missed because `pw002_browser_storage.yaml` checks only PII key names (`email|phone|...|user_profile|customer|...`) and not token/session keys (`access_token`, `id_token`, `refresh_token`, `jwt`).
+3. **Sentry Session Replay PII-capture config (`PW003` gap):**
+   - `Next-js-Boilerplate/src/instrumentation-client.ts:18-22`: configures `Sentry.replayIntegration({ maskAllText: false, maskAllInputs: false, blockAllMedia: false })` plus `enableLogs: true` (L41). Missed because `pw003_analytics.yaml` only matches `Sentry.setUser({...})`.
+4. **Mixpanel `init` privacy flags (`PW003` gap):**
+   - `saas-starter-kit/pages/_app.tsx:24-28`: calls `mixpanel.init(env.mixpanel.token, { debug: true, ignore_dnt: true, track_pageview: true })`. Missed because `pw003_analytics.yaml` only matches `mixpanel.track(...)`.
+
+---
+
+## 6. Actionable Rule-Tuning Recommendations
+
+> *No rules were edited during this benchmark. Apply these changes in a follow-up PR and re-run both `scripts/eval_fixtures.py` and this 8-repo benchmark to measure before/after impact.*
+
+### 6.1 `rules/semgrep/pw001_logs.yaml` (Fixes 4/4 Observed FPs)
+
+1. **Add aggregate/cardinality sanitizers (fixes 3 of 4 FPs: `canonicalize_emails.py:90`, `unlock_account.py:105`, `prisma/seed.ts:148`):**
+   - In `privward.python.pw001.log-pii-taint` → `pattern-sanitizers`:
+     ```yaml
+     - pattern: len(...)
+     - pattern: bool(...)
+     - pattern: type(...)
+     - pattern: isinstance(...)
+     ```
+   - In `privward.js.pw001.log-pii-taint` → `pattern-sanitizers`:
+     ```yaml
+     - pattern: $X.length
+     - pattern: $X.size
+     - pattern: Boolean(...)
+     - pattern: typeof $X
+     ```
+   - *Expected impact on this benchmark:* Eliminates 3 FPs → `PW001` moves from `2/6 (33.3%)` to `2/3 (66.7%)` *(with zero loss of the 2 TPs in `delete-team.js`)*.
+
+2. **Exclude synthetic data-generator calls from `$OBJ.email` taint sources (fixes 2 of 4 FPs: `prisma/seed.ts:50` and `prisma/seed.ts:148`):**
+   - In `privward.js.pw001.log-pii-taint` → add `pattern-sources` with negative guards (or switch `$OBJ.email` to `patterns: [{pattern: $OBJ.email}, {pattern-not: $OBJ.email(...)}]`):
+     ```yaml
+     - patterns:
+         - pattern: $OBJ.email
+         - pattern-not: $OBJ.email(...)
+         - pattern-not: faker.$MOD.email
+     ```
+   - Apply the same `pattern-not: $OBJ.<field>(...)` guard to `.phone`, `.mobile`, `.address`, etc., so method calls (e.g., `faker.internet.email()`, `validator.email()`, `mailer.email()`) are not mistaken for personal-data attribute reads.
+   - *Note:* Also add equivalent `pattern-not: $OBJ.email(...)` in Python (`privward.python.pw001.log-pii-taint`) so `fake.email()` does not match `$OBJ.email`.
+   - *Expected combined impact with #1 on this benchmark:* Eliminates all 4 FPs → `PW001` moves from **`2/6 (33.3%)`** to **`2/2 (100.0%)`** on this small corpus *(must be re-verified on larger repos to avoid confirmation bias)*.
+
+3. **Add `paths.exclude` opt-in or lower-severity metadata for seed/test files (optional noise control):**
+   - Consider splitting or tagging matches under `**/seed.{js,ts,py}`, `**/seeds/**`, and `**/tests/**` as `confidence: low` / `severity: info` rather than silently deleting them (since a misconfigured seed script could still import real fixtures).
+
+4. **Follow-up recall check (separate from FP tuning):**
+   - Evaluate whether `logger.error(str(error))` inside `except` blocks (where `raise` includes a PII-tainted variable in the same file) can be covered by a dedicated opt-in rule without blowing up FP rates.
+
+### 6.2 `rules/semgrep/pw002_browser_storage.yaml` (No FPs Observed; 1 Coverage Gap)
+
+1. **No FP-driven tightening needed yet** (`0` hits across 8 repos). Keep existing `theme`/`locale`/`sidebar_collapsed` exclusions, and consider adding `dark_mode`, `color_scheme`, and `i18n` / `language` allowlist entries preemptively if future benchmarks hit them.
+2. **Add an auth-token storage sub-rule (`PW002-JS-STORAGE-TOKEN`, `severity: high`):**
+   - Triggered directly by `full-stack-fastapi-template/frontend/src/hooks/useAuth.ts:45` (`localStorage.setItem("access_token", response.data.access_token)`):
+     ```yaml
+     - patterns:
+         - pattern-either:
+             - pattern: localStorage.setItem($KEY, $VAL)
+             - pattern: sessionStorage.setItem($KEY, $VAL)
+         - metavariable-regex:
+             metavariable: $KEY
+             regex: '(?i)^["''`].*(access_?token|refresh_?token|id_?token|auth_?token|jwt|session_?token).*["''`]$'
+     ```
+   - Keep this as a distinct `sub_rule_id` (`PW002-JS-STORAGE-TOKEN`) because XSS token theft differs from storing profile PII, and verify against test files (`frontend/tests/login.spec.ts:112` in `full-stack-fastapi-template` would also match — either downgrade `tests/**` or document it).
+
+### 6.3 `rules/semgrep/pw003_analytics.yaml` (No FPs Observed; 2 Coverage Gaps)
+
+1. **No FP-driven tightening needed yet** (`0` hits across 8 repos). Note that `PW003-PY-ANALYTICS-PII` matches `$KEY` strictly with exact string quotes (`"email"`, etc.) — keep that precision, and be cautious before broadening `name` (`$KEY: "name"` in Python `PW003` could fire on non-PII event properties like product/plan `name` in e-commerce repos).
+2. **Add config-level privacy-risk sub-rules (`confidence: medium`, `verification_status: needs_runtime_check`):**
+   - **Sentry Session Replay unmasked capture** (observed in `Next-js-Boilerplate/src/instrumentation-client.ts:18-22`):
+     ```yaml
+     - pattern-either:
+         - pattern: 'Sentry.replayIntegration({..., maskAllText: false, ...})'
+         - pattern: 'Sentry.replayIntegration({..., maskAllInputs: false, ...})'
+     ```
+   - **Mixpanel `ignore_dnt: true` / `debug: true` initialization** (observed in `saas-starter-kit/pages/_app.tsx:24-28`):
+     ```yaml
+     - pattern: 'mixpanel.init($TOKEN, {..., ignore_dnt: true, ...})'
+     ```
+   - Keep `posthog.identify($ID, {..., email: ..., ...})` as a candidate high-signal rule addition as well (common in Next.js SaaS apps, currently absent from `pw003_analytics.yaml`).
+
+### 6.4 Secondary Observation — `PW005` (Gitleaks) Noise Hygiene
+
+- All `27` `PW005` hits occurred outside runtime production code (`12` in `docs/`, `10` in `tests/`, `3` in `.env*` example templates, `1` in a mock-SAML CI workflow, `1` in an OpenAPI `"example"` schema dict).
+- Keep default Gitleaks rules strict for real security posture, but consider **reporting `PW005` matches in `docs/`, `tests/`, `*.example`, and `*.sample` in a lower-priority `"test/example"` triage bucket** (without suppressing real leaked keys silently) so developers aren't desensitized by 16 alerts on `fastapi-users`'s own documentation.
+
+---
+
+## 7. Before vs. After Rule Tuning (`2026-12-29`)
+
+Following the Section 6.1 recommendations, narrow false-positive reductions were applied to `rules/semgrep/pw001_logs.yaml` (without modifying `pw002_browser_storage.yaml`, `pw003_analytics.yaml`, or weakening real PII taint detection):
+
+- **Python (`privward.python.pw001.log-pii-taint`):** Added `pattern-not-inside: $OBJ.<field>(...)` guards on `.email`, `.phone`, `.mobile`, and `.phone_number`, plus `pattern-sanitizers`: `len(...)`, `bool(...)`, `type(...)`, `isinstance(...)`.
+- **JS/TS (`privward.js.pw001.log-pii-taint`):** Added `pattern-not-inside: $OBJ.<field>(...)` guards on `.email`, `.phone`, `.mobile`, and `.phoneNumber` (plus `pattern-not: faker.$MOD.email`), plus `pattern-sanitizers`: `$X.length`, `$X.size`, `Boolean(...)`, `typeof $X`.
+- **CLI readability fix (`packages/scanner/privward/cli/main.py:342`):** Switched dry-run prompt output to `console.print(result.prompt_preview.user_prompt, markup=False)` so Rich preserves literal brackets such as `dict[str, Any]` and `payload['mobile']`. Verified directly on `fixtures/vulnerable-python` (`pw_f_bef08a0c80b40568`).
+
+### 7.1 Per-Repository & Aggregate Comparison (`8` OSS Repos, `1,592` Files)
+
+| Repository | Files | Before (ms) | After (ms) | PW001 Before | PW001 After | PW002 | PW003 | PW004 | PW005 (redacted) | PW006* | Warnings |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| `full-stack-fastapi-template` | 239 | 950 | 1,061 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 |
+| `fastapi-realworld-example-app` | 124 | 611 | 571 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 |
+| `nextjs-subscription-payments` | 84 | 477 | 492 | 0 | 0 | 0 | 0 | 0 | 1 | 1 | 0 |
+| `commerce` | 76 | 410 | 415 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 |
+| `fastapi-users` | 149 | 693 | 781 | 0 | 0 | 0 | 0 | 0 | 16 | 1 | 0 |
+| `fastapi-boilerplate` | 498 | 2,105 | 2,871 | 2 | 0 | 0 | 0 | 0 | 7 | 1 | 0 |
+| `Next-js-Boilerplate` | 99 | 756 | 867 | 0 | 0 | 0 | 0 | 0 | 1 | 1 | 0 |
+| `saas-starter-kit` | 323 | 1,194 | 1,379 | 4 | 2 | 0 | 0 | 0 | 2 | 1 | 0 |
+| **Total (8 repos)** | **1,592** | **7,196** | **8,437** | **6** | **2** | **0** | **0** | **0** | **27 (27/27)** | **8** | **0** |
+
+*\*`PW006` entries remain `PW006-01` missing `.privward.yaml` `info` advisories (excluded from code-rule precision).*
+
+### 7.2 Precision & Regression Summary
+
+| Metric | Before Tuning (`ca4aedc`) | After Tuning (working tree) | Delta |
+|---|---:|---:|---:|
+| `PW001` findings (8 OSS repos) | 6 (`2 TP / 4 FP`) | 2 (`2 TP / 0 FP`) | `-4 FPs`, `0 TPs lost` |
+| `PW001-PY-LOG-TAINT` precision | `0 / 2 = 0.0%` | `N/A (0 hits)` | `-2 FPs` |
+| `PW001-JS-LOG-TAINT` precision | `2 / 4 = 50.0%` | `2 / 2 = 100.0%` | `+50.0 pp` (`-2 FPs`) |
+| **`PW001` / Overall `PW001`–`PW003` precision** | **`2 / 6 = 33.3%` (`0.3333`)** | **`2 / 2 = 100.0%` (`1.0000`)** | **`+66.7 pp`** |
+| Remaining `PW001` findings | 6 hits | `saas-starter-kit/delete-team.js:395, 401` (`TP`) | Both TPs retained |
+| Unlabeled OSS recall / F1 | Cannot compute | Cannot compute | Unchanged |
+| Synthetic `eval_fixtures.py` (`PW001`–`PW003`) | `13 TP / 0 FP / 0 FN`, `1,797 ms`, `33.92 MiB` | `13 TP / 0 FP / 0 FN`, `1,403 ms`, `33.98 MiB` | No regression (`P=R=F1=1.0`) |
+| Scanner suite (`pytest`, `ruff`, `mypy`) | 62 passed | **63 passed**, `ruff` clean, `mypy` clean (`42` files) | `+1` targeted FP/TP test |
+
+> **Honest Sample-Size Caveat:** Achieving `2 / 2 (100.0%)` after fixing the exact 4 FPs discovered on this small 8-repo corpus is **not** evidence of `100%` real-world precision in general — it confirms only that those 4 observed FP classes were eliminated without losing either observed TP or regressing synthetic fixtures. Larger, unseen repositories are required to measure out-of-sample precision.
+
+Targeted regression test added in `packages/scanner/tests/test_sast_adapter.py` (`test_pw001_tuning_suppresses_known_fps_without_weakening_real_leaks`): verifies `len(user.email)`, `len(rewrites)`, `fake.email()`, `bool(user.email)`, `user.email.length`, `faker.internet.email()`, `items.length`, `Boolean(user.email)`, and `typeof user.email` do **not** trigger `PW001`, while `logger.info(user.email)`, `logger.info(user.email.strip())`, `logger.info(f'len={len(rows)} email={user.email}')`, and `console.log('Deleting user:', user.email)` / `console.log('User deleted:', user.email)` **still** trigger.
+

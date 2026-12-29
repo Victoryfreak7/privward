@@ -22,10 +22,18 @@ rules:
       potential_impact: "Unmasked personal data in logs widens breach blast radius and complicates erasure across retained log stores."
       suggested_remediation: "Log an opaque internal identifier (e.g., user.id) or pass values through a masking/redaction helper before logging."
     pattern-sources:
-      - pattern: $OBJ.email
-      - pattern: $OBJ.phone
-      - pattern: $OBJ.mobile
-      - pattern: $OBJ.phone_number
+      - patterns:
+          - pattern: $OBJ.email
+          - pattern-not-inside: $OBJ.email(...)
+      - patterns:
+          - pattern: $OBJ.phone
+          - pattern-not-inside: $OBJ.phone(...)
+      - patterns:
+          - pattern: $OBJ.mobile
+          - pattern-not-inside: $OBJ.mobile(...)
+      - patterns:
+          - pattern: $OBJ.phone_number
+          - pattern-not-inside: $OBJ.phone_number(...)
       - pattern: $OBJ.aadhaar
       - pattern: $OBJ.aadhaar_number
       - pattern: $OBJ.pan
@@ -59,6 +67,10 @@ rules:
       - pattern: redact_text(...)
       - pattern: hash_identifier(...)
       - pattern: hashlib.sha256(...)
+      - pattern: len(...)
+      - pattern: bool(...)
+      - pattern: type(...)
+      - pattern: isinstance(...)
 
   - id: privward.python.pw001.print-user-object
     languages: [python]
@@ -100,10 +112,19 @@ rules:
       potential_impact: "Unmasked personal data logged in browser consoles or server logs can be captured by observability platforms or end-user tools."
       suggested_remediation: "Log opaque identifiers (e.g., user.id) or redact/mask fields before calling console or structured loggers."
     pattern-sources:
-      - pattern: $OBJ.email
-      - pattern: $OBJ.phone
-      - pattern: $OBJ.mobile
-      - pattern: $OBJ.phoneNumber
+      - patterns:
+          - pattern: $OBJ.email
+          - pattern-not-inside: $OBJ.email(...)
+          - pattern-not: faker.$MOD.email
+      - patterns:
+          - pattern: $OBJ.phone
+          - pattern-not-inside: $OBJ.phone(...)
+      - patterns:
+          - pattern: $OBJ.mobile
+          - pattern-not-inside: $OBJ.mobile(...)
+      - patterns:
+          - pattern: $OBJ.phoneNumber
+          - pattern-not-inside: $OBJ.phoneNumber(...)
       - pattern: $OBJ.aadhaar
       - pattern: $OBJ.aadhaarNumber
       - pattern: $OBJ.pan
@@ -125,3 +146,7 @@ rules:
       - pattern: maskPhone(...)
       - pattern: mask(...)
       - pattern: redact(...)
+      - pattern: $X.length
+      - pattern: $X.size
+      - pattern: Boolean(...)
+      - pattern: typeof $X

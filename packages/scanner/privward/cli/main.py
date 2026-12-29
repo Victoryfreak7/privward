@@ -339,7 +339,7 @@ def remediate(
             "[dim]Dry-run only — nothing was sent externally. Re-run with --provider <name> "
             "--confirm-send to send this redacted snippet:[/dim]\n"
         )
-        console.print(result.prompt_preview.user_prompt)
+        console.print(result.prompt_preview.user_prompt, markup=False)
     elif result.proposal is not None:
         console.print(f"\n[bold]Explanation:[/bold] {result.proposal.vulnerability_explanation}")
         console.print(f"[bold]Why appropriate:[/bold] {result.proposal.why_fix_is_appropriate}")

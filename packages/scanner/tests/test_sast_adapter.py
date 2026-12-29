@@ -138,3 +138,72 @@ def test_secure_fixtures_produce_zero_false_positives(suite_name: str) -> None:
         f"Unexpected false positives in {suite_name}: "
         f"{[(f.rule_id, f.location.start_line, f.evidence.snippet) for f in result.findings]}"
     )
+
+
+@pytest.mark.skipif(not HAS_OPENGREP, reason="opengrep binary not installed")
+def test_pw001_tuning_suppresses_known_fps_without_weakening_real_leaks(tmp_path: Path) -> None:
+    """Cardinality sanitizers and method-call exclusions drop FPs while keeping PII hits."""
+    py_file = tmp_path / "sample.py"
+    py_file.write_text(
+        "\n".join(
+            [
+                "import logging",
+                "logger = logging.getLogger(__name__)",
+                "",
+                "def check(user, fake, rows):",
+                "    logger.info(len(user.email))",
+                "    rewrites = [{'id': r.id, 'email': r.email} for r in rows]",
+                "    logger.info(f'rewritten={len(rewrites)}')",
+                "    logger.info(fake.email())",
+                "    logger.info(bool(user.email))",
+                "    logger.info(user.email)",
+                "    logger.info(user.email.strip())",
+                "    logger.info(f'len={len(rows)} email={user.email}')",
+            ]
+        )
+        + "\n",
+        encoding="utf-8",
+    )
+
+    js_file = tmp_path / "sample.ts"
+    js_file.write_text(
+        "\n".join(
+            [
+                "declare const faker: any;",
+                "declare const user: any;",
+                "declare const items: any[];",
+                "function demo() {",
+                "  console.log(user.email.length);",
+                "  const email = faker.internet.email();",
+                "  console.error('Duplicate email', email);",
+                "  items.push({ email: faker.internet.email() });",
+                "  console.log('Seeded invitations', items.length);",
+                "  console.log(Boolean(user.email));",
+                "  console.log(typeof user.email);",
+                "  console.log('Deleting user:', user.email);",
+                "  console.log('User deleted:', user.email);",
+                "}",
+            ]
+        )
+        + "\n",
+        encoding="utf-8",
+    )
+
+    discovered = discover_repository(tmp_path)
+    result = OpengrepAdapter().scan(
+        repo_root=discovered.root,
+        files=discovered.files,
+        rules_dir=RULES_DIR,
+        scan_id="scan_pw001_tuning",
+    )
+
+    assert result.warnings == []
+    hits = {(f.rule_id, f.location.file_path, f.location.start_line) for f in result.findings}
+    assert hits == {
+        ("PW001", "sample.py", 10),
+        ("PW001", "sample.py", 11),
+        ("PW001", "sample.py", 12),
+        ("PW001", "sample.ts", 12),
+        ("PW001", "sample.ts", 13),
+    }, f"Unexpected PW001 hits: {sorted(hits)}"
+

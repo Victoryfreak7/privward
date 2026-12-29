@@ -1,6 +1,12 @@
 # Official Government Sources Ledger for PrivWard DPDP Catalogue
-# Action before commercial release: download each primary Gazette PDF from
-# egazette.gov.in / meity.gov.in, verify clauses verbatim, and fill pdf_sha256.
+# Action before commercial release: download each primary Gazette PDF manually
+# in a JS-capable browser from egazette.gov.in / meity.gov.in / indiacode.gov.in,
+# verify clauses verbatim, and fill pdf_sha256.
+#
+# Automated fetch verification attempted on 2026-12-29 (plain HTTP, no JS/browser,
+# no CAPTCHA/bot bypass): all listed official portals returned JS-rendered SPA HTML
+# shells or interactive homepages instead of direct PDFs. Therefore pdf_sha256 remains
+# null on every entry — zero checksums fabricated.
 
 schema_version: "1.0"
 last_checked: "2026-12-29"
@@ -10,9 +16,20 @@ sources:
     official_identifier: "Act No. 22 of 2023"
     date: "2023-08-11"
     portal_url: "https://www.indiacode.nic.in/handle/123456789/19875"
+    candidate_bitstream_url: "https://www.indiacode.nic.in/bitstream/123456789/22037/2/a2023-22.pdf"
     alternate_url: "https://www.meity.gov.in/content/digital-personal-data-protection-act-2023"
     pdf_sha256: null
-    verification_status: "pending_pdf_checksum_verification"
+    verification_status: "blocked_js_spa_portal"
+    fetch_attempt:
+      checked_at: "2026-12-29"
+      result: "No PDF returned over plain HTTP (no bot/CAPTCHA bypass attempted)."
+      notes: >
+        indiacode.nic.in handle 19875 and search-discovered bitstream
+        123456789/22037/2/a2023-22.pdf both redirected to https://indiacode.gov.in/
+        (HTTP 200, text/html; charset=UTF-8, 6818 bytes — Angular/DSpace SPA shell
+        with <ds-app></ds-app>). meity.gov.in/content/digital-personal-data-protection-act-2023
+        returned HTTP 200, text/html; charset=utf-8, 3064 bytes (Next.js SPA shell).
+        Verify whether handle 19875 or 22037 is canonical during manual browser download.
 
   - id: "gsr-843e-commencement"
     title: "DPDP Act, 2023 Phased Commencement Notification"
@@ -21,7 +38,16 @@ sources:
     uploaded_date: "2025-11-14"
     portal_url: "https://www.meity.gov.in/data-protection-framework"
     pdf_sha256: null
-    verification_status: "pending_pdf_checksum_verification"
+    verification_status: "blocked_js_spa_portal"
+    fetch_attempt:
+      checked_at: "2026-12-29"
+      result: "No PDF link returned over plain HTTP."
+      notes: >
+        https://www.meity.gov.in/data-protection-framework returned HTTP 200,
+        text/html; charset=utf-8, 3289 bytes (Next.js client-rendered SPA shell
+        with <div id=\"__next\"> and no embedded PDF URLs). https://egazette.gov.in/
+        returned HTTP 200, text/html; charset=utf-8, 66329 bytes (interactive portal
+        homepage requiring browser search/session).
 
   - id: "gsr-844e-dpbi-office"
     title: "Establishment and Head Office (NCR) of Data Protection Board of India"
@@ -29,7 +55,13 @@ sources:
     date: "2025-11-13"
     portal_url: "https://www.meity.gov.in/data-protection-framework"
     pdf_sha256: null
-    verification_status: "pending_pdf_checksum_verification"
+    verification_status: "blocked_js_spa_portal"
+    fetch_attempt:
+      checked_at: "2026-12-29"
+      result: "No PDF link returned over plain HTTP."
+      notes: >
+        Same MeitY Next.js SPA shell (HTTP 200, 3289 bytes) and eGazette interactive
+        homepage (HTTP 200, 66329 bytes) observed on 2026-12-29.
 
   - id: "gsr-845e-dpbi-composition"
     title: "Composition of Data Protection Board of India (4 members)"
@@ -37,7 +69,13 @@ sources:
     date: "2025-11-13"
     portal_url: "https://www.meity.gov.in/data-protection-framework"
     pdf_sha256: null
-    verification_status: "pending_pdf_checksum_verification"
+    verification_status: "blocked_js_spa_portal"
+    fetch_attempt:
+      checked_at: "2026-12-29"
+      result: "No PDF link returned over plain HTTP."
+      notes: >
+        Same MeitY Next.js SPA shell (HTTP 200, 3289 bytes) and eGazette interactive
+        homepage (HTTP 200, 66329 bytes) observed on 2026-12-29.
 
   - id: "gsr-846e-rules-2025"
     title: "Digital Personal Data Protection Rules, 2025"
@@ -46,4 +84,31 @@ sources:
     uploaded_date: "2025-11-14"
     portal_url: "https://www.meity.gov.in/data-protection-framework"
     pdf_sha256: null
-    verification_status: "pending_pdf_checksum_verification"
+    verification_status: "blocked_js_spa_portal"
+    fetch_attempt:
+      checked_at: "2026-12-29"
+      result: "No PDF link returned over plain HTTP."
+      notes: >
+        Same MeitY Next.js SPA shell (HTTP 200, 3289 bytes) and eGazette interactive
+        homepage (HTTP 200, 66329 bytes) observed on 2026-12-29.
+    section_12_rule_note: >
+      Secondary web summaries indicate Rule 14 of G.S.R. 846(E) operationalizes
+      Section 12 (correction/completion/updating/erasure requests, published means,
+      required identifiers, and 90-day grievance period), effective 2027-05-13.
+      STATUS: UNVERIFIED against the primary Gazette PDF — keep catalogue.yaml
+      marked pending until a human verifies the official downloaded PDF verbatim.
+
+  - id: "gsr-892e-corrigendum"
+    title: "Corrigendum to DPDP Rules, 2025 (G.S.R. 846(E)) — pending primary verification"
+    official_identifier: "G.S.R. 892(E)"
+    date: null
+    portal_url: "https://www.meity.gov.in/data-protection-framework"
+    pdf_sha256: null
+    verification_status: "discovered_via_search_pending_pdf_verification"
+    fetch_attempt:
+      checked_at: "2026-12-29"
+      result: "Referenced in MeitY search results (Dec 2025 corrigendum); primary PDF not fetched."
+      notes: >
+        Download alongside G.S.R. 846(E) during manual browser verification to
+        confirm exact publication date and any text corrections affecting Rules
+        referenced in rules/dpdp/v2026.12/catalogue.yaml.
