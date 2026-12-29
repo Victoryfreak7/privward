@@ -265,7 +265,31 @@ class CheckovAdapter:
                 timestamp=timestamp,
             )
             warnings.extend(parsed_warnings)
-            for finding in parsed_findings:
+            # Deduplicate Checkov --directory per-caller module expansions deterministically
+            # by (check_id, file_path, start_line, end_line), keeping the shortest canonical
+            # resource symbol first (e.g., aws_s3_bucket.this over module.example.*).
+            canonical_sorted = sorted(
+                parsed_findings,
+                key=lambda f: (
+                    f.location.file_path,
+                    f.location.start_line,
+                    f.location.end_line,
+                    f.engine_rule_id,
+                    len(f.location.symbol_context or ""),
+                    f.location.symbol_context or "",
+                ),
+            )
+            seen_locs: set[tuple[str, str, int, int]] = set()
+            for finding in canonical_sorted:
+                loc_key = (
+                    finding.engine_rule_id,
+                    finding.location.file_path,
+                    finding.location.start_line,
+                    finding.location.end_line,
+                )
+                if loc_key in seen_locs:
+                    continue
+                seen_locs.add(loc_key)
                 findings_by_fp.setdefault(finding.fingerprint, finding)
 
         duration_ms = int((time.monotonic() - start) * 1000)

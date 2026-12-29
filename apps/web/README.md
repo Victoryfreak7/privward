@@ -29,7 +29,7 @@ Developer SaaS frontend for **PrivWard** — *"Privacy and security checks that 
 - When configured via `/settings`, the session token is kept **only** in React state and tab-scoped `sessionStorage` (never `localStorage`, never hardcoded). Clear it anytime via **Clear Session Credentials**.
 - Public read-only `GET /api/v1/rules` is fetched whenever an API URL is set, even without a bearer token.
 - Ensure the FastAPI backend's `PRIVWARD_CORS_ORIGINS` includes your frontend origin (default dev value in `docker-compose.yml` is `http://localhost:3000`).
-- Backend draft-remediation endpoints (`GET/POST /api/v1/remediations` and review) exist in `apps/api`; the `/remediations` UI tab currently renders local CLI validation preview examples (`scripts/run_demo.sh` + illustrative gate examples) rather than live DB records.
+- When connected to a live API, `/remediations` loads org-scoped attempts from `GET /api/v1/remediations` with owner/admin `POST /api/v1/remediations/{id}/review` controls (`403` surfaced cleanly for `developer`/`viewer` tokens), and `/settings` loads linked installations and `permission_mode` from `GET /api/v1/integrations/github/status`. When offline, both fall back cleanly to clearly labeled preview content.
 
 ## Local Commands
 

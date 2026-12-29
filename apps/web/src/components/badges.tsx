@@ -35,11 +35,25 @@ export function ConfidenceBadge({ confidence }: { confidence: string }) {
 export function VerificationBadge({ status }: { status: string }) {
   const key = status.toLowerCase();
   let tone = "border-slate-700 bg-slate-800/70 text-slate-300";
-  if (key === "verified_resolved" || key === "fix_verified_resolved") {
+  if (
+    key === "verified_resolved" ||
+    key === "fix_verified_resolved" ||
+    key === "approved_for_manual_pr"
+  ) {
     tone = "border-emerald-500/40 bg-emerald-500/15 text-emerald-300";
-  } else if (key === "regression_detected" || key === "fix_validation_failed" || key === "tests_failed") {
+  } else if (
+    key === "regression_detected" ||
+    key === "fix_validation_failed" ||
+    key === "tests_failed" ||
+    key === "rejected"
+  ) {
     tone = "border-rose-500/40 bg-rose-500/15 text-rose-300";
-  } else if (key === "fix_proposed" || key === "needs_runtime_check" || key === "tests_skipped_none_found") {
+  } else if (
+    key === "fix_proposed" ||
+    key === "needs_runtime_check" ||
+    key === "tests_skipped_none_found" ||
+    key === "pending_review"
+  ) {
     tone = "border-amber-500/40 bg-amber-500/15 text-amber-300";
   } else if (key === "pattern_confirmed") {
     tone = "border-sky-500/35 bg-sky-500/10 text-sky-300";

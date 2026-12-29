@@ -6,6 +6,7 @@ import {
   ExternalLink,
   GitBranch,
   KeyRound,
+  RefreshCw,
   Shield,
   Trash2,
 } from "lucide-react";
@@ -18,7 +19,10 @@ import {
   RuleTag,
 } from "@/components/badges";
 import { usePrivWardData } from "@/components/providers";
+import { fetchGitHubIntegrationStatus } from "@/lib/api";
+import { formatTimestampUtc } from "@/lib/format";
 import { RBAC_MATRIX } from "@/lib/sample-data";
+import type { GitHubStatusListResponse } from "@/lib/types";
 
 function isSafeHttpsUrl(raw: string | null): raw is string {
   if (!raw) return false;
@@ -49,12 +53,53 @@ export default function SettingsPage() {
   const [commencementFilter, setCommencementFilter] = useState("all");
   const [savedNotice, setSavedNotice] = useState<string | null>(null);
 
+  const [ghStatus, setGhStatus] = useState<GitHubStatusListResponse | null>(null);
+  const [ghLoading, setGhLoading] = useState(false);
+  const [ghError, setGhError] = useState<string | null>(null);
+  const [ghTick, setGhTick] = useState(0);
+
   useEffect(() => {
     queueMicrotask(() => {
       setUrlInput(apiUrl);
       setTokenInput(sessionToken);
     });
   }, [apiUrl, sessionToken]);
+
+  useEffect(() => {
+    if (mode !== "live" || !apiUrl || !sessionToken) {
+      return;
+    }
+    const controller = new AbortController();
+    async function loadGh() {
+      setGhLoading(true);
+      setGhError(null);
+      try {
+        const res = await fetchGitHubIntegrationStatus({
+          baseUrl: apiUrl,
+          sessionToken,
+          signal: controller.signal,
+        });
+        if (!controller.signal.aborted) {
+          setGhStatus(res);
+        }
+      } catch (err) {
+        if (controller.signal.aborted) return;
+        if (err instanceof Error && err.name === "AbortError") return;
+        setGhStatus(null);
+        setGhError(
+          err instanceof Error
+            ? err.message
+            : "Failed to load /api/v1/integrations/github/status.",
+        );
+      } finally {
+        if (!controller.signal.aborted) {
+          setGhLoading(false);
+        }
+      }
+    }
+    void loadGh();
+    return () => controller.abort();
+  }, [mode, apiUrl, sessionToken, ghTick]);
 
   function handleSave(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -201,12 +246,35 @@ export default function SettingsPage() {
           </form>
         </section>
 
-        {/* GitHub App read-only docs */}
+        {/* GitHub App read-only docs + live status */}
         <section className="rounded-lg border border-slate-800 bg-[#0e1526] p-5">
-          <h2 className="flex items-center gap-2 text-sm font-semibold text-slate-100">
-            <GitBranch className="h-4 w-4 text-sky-400" />
-            GitHub App Integration (Read-Only Default)
-          </h2>
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <h2 className="flex items-center gap-2 text-sm font-semibold text-slate-100">
+              <GitBranch className="h-4 w-4 text-sky-400" />
+              GitHub App Integration (Read-Only Default)
+            </h2>
+            {mode === "live" ? (
+              <div className="flex items-center gap-2">
+                {ghStatus ? (
+                  <span className="rounded border border-emerald-500/35 bg-emerald-500/10 px-2 py-0.5 font-mono text-[11px] font-medium text-emerald-300">
+                    permission_mode: {ghStatus.permission_mode}
+                  </span>
+                ) : null}
+                <button
+                  type="button"
+                  onClick={() => setGhTick((t) => t + 1)}
+                  className="inline-flex items-center gap-1 rounded border border-slate-700 bg-slate-900 px-2 py-0.5 text-[11px] text-slate-300 hover:bg-slate-800"
+                >
+                  <RefreshCw className="h-3 w-3" />
+                  Refresh
+                </button>
+              </div>
+            ) : (
+              <span className="rounded border border-amber-500/35 bg-amber-500/10 px-2 py-0.5 text-[11px] font-medium text-amber-300">
+                Offline Preview
+              </span>
+            )}
+          </div>
           <p className="mt-2 text-xs leading-relaxed text-slate-400">
             PrivWard separates scan execution from the control plane. For MVP and Phase 5
             early deployments, run the official GitHub Action inside your own runner and
@@ -232,6 +300,115 @@ export default function SettingsPage() {
               </div>
             ))}
           </div>
+
+          {mode === "live" ? (
+            <div className="mt-4 border-t border-slate-800/80 pt-4">
+              <h3 className="text-xs font-semibold text-slate-200">
+                Linked GitHub App Installations (
+                <code className="font-mono text-slate-400">
+                  GET /api/v1/integrations/github/status
+                </code>
+                )
+              </h3>
+              {ghLoading ? (
+                <p className="mt-2 text-xs text-slate-400">
+                  Loading installation status…
+                </p>
+              ) : ghError ? (
+                <p className="mt-2 text-xs text-rose-300">{ghError}</p>
+              ) : !ghStatus || ghStatus.items.length === 0 ? (
+                <p className="mt-2 rounded-md border border-slate-800 bg-[#0b1120] px-4 py-3 text-xs text-slate-400">
+                  No GitHub App installations are linked to this organization yet.
+                </p>
+              ) : (
+                <div className="mt-3 overflow-x-auto rounded-md border border-slate-800 bg-[#0b1120]">
+                  <table className="w-full text-left text-xs">
+                    <thead className="border-b border-slate-800 bg-slate-900/60 text-[11px] uppercase tracking-wider text-slate-400">
+                      <tr>
+                        <th className="px-4 py-2.5 font-medium">Installation ID</th>
+                        <th className="px-4 py-2.5 font-medium">Account</th>
+                        <th className="px-4 py-2.5 font-medium">Status</th>
+                        <th className="px-4 py-2.5 font-medium">Permissions</th>
+                        <th className="px-4 py-2.5 font-medium">Last Webhook</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-800/80">
+                      {ghStatus.items.map((inst) => {
+                        const snap = inst.permissions_snapshot;
+                        const account =
+                          typeof snap.account_login === "string"
+                            ? snap.account_login
+                            : "—";
+                        const statusLabel =
+                          typeof snap.status === "string" ? snap.status : "linked";
+                        const lastWebhook =
+                          typeof snap.last_webhook_at === "string"
+                            ? formatTimestampUtc(snap.last_webhook_at)
+                            : formatTimestampUtc(inst.created_at);
+                        const permsObj =
+                          snap.permissions &&
+                          typeof snap.permissions === "object" &&
+                          !Array.isArray(snap.permissions)
+                            ? (snap.permissions as Record<string, unknown>)
+                            : null;
+                        const permEntries = permsObj
+                          ? Object.entries(permsObj).filter(
+                              (pair): pair is [string, string] =>
+                                typeof pair[1] === "string",
+                            )
+                          : [];
+
+                        return (
+                          <tr key={inst.id}>
+                            <td className="px-4 py-3 font-mono text-slate-100 whitespace-nowrap">
+                              {inst.installation_id}
+                            </td>
+                            <td className="px-4 py-3 font-mono text-slate-300 whitespace-nowrap">
+                              {account}
+                            </td>
+                            <td className="px-4 py-3 whitespace-nowrap">
+                              <span
+                                className={`inline-flex rounded border px-2 py-0.5 text-[11px] font-medium ${
+                                  statusLabel === "active"
+                                    ? "border-emerald-500/35 bg-emerald-500/10 text-emerald-300"
+                                    : statusLabel === "suspended" ||
+                                        statusLabel === "deleted"
+                                      ? "border-rose-500/35 bg-rose-500/10 text-rose-300"
+                                      : "border-slate-700 bg-slate-800/70 text-slate-300"
+                                }`}
+                              >
+                                {statusLabel}
+                              </span>
+                            </td>
+                            <td className="px-4 py-3">
+                              {permEntries.length === 0 ? (
+                                <span className="text-slate-500">—</span>
+                              ) : (
+                                <div className="flex flex-wrap gap-1">
+                                  {permEntries.map(([k, v]) => (
+                                    <span
+                                      key={`${inst.id}-${k}`}
+                                      className="rounded border border-slate-700 bg-slate-900 px-1.5 py-0.5 font-mono text-[10px] text-slate-300 whitespace-nowrap"
+                                    >
+                                      {k}: {v}
+                                    </span>
+                                  ))}
+                                </div>
+                              )}
+                            </td>
+                            <td className="px-4 py-3 text-slate-400 whitespace-nowrap">
+                              {lastWebhook}
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </div>
+          ) : null}
+
           <p className="mt-3 text-[11px] text-slate-500">
             No <code className="font-mono">contents: write</code> permission is requested
             by default — PrivWard never pushes directly to protected branches or

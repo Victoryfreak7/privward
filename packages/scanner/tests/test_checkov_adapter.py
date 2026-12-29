@@ -210,3 +210,66 @@ def test_staged_multidir_runs_single_checkov_invocation_and_filters_example_ckv_
     }
     include_pairs = {(f.engine_rule_id, f.location.file_path) for f in res_include.findings}
     assert ("CKV_TF_1", "examples/demo/main.tf") in include_pairs
+
+
+def test_deduplicates_caller_expanded_checkov_findings_per_line(tmp_path: Path) -> None:
+    repo = tmp_path / "repo"
+    repo.mkdir()
+    tf_file = repo / "main.tf"
+    tf_file.write_text('resource "aws_s3_bucket" "this" {}\n', encoding="utf-8")
+    discovered_files = [
+        DiscoveredFile(
+            relative_path="main.tf",
+            absolute_path=tf_file,
+            language=FileLanguage.TERRAFORM,
+            size_bytes=tf_file.stat().st_size,
+        )
+    ]
+
+    def fake_run(cmd: list[str], **kwargs: object) -> subprocess.CompletedProcess[str]:
+        if "--version" in cmd:
+            return subprocess.CompletedProcess(cmd, 0, stdout="3.4.20\n", stderr="")
+        staged_root = Path(cmd[cmd.index("--directory") + 1])
+        staged_tf = str(staged_root / "main.tf")
+        payload = {
+            "results": {
+                "failed_checks": [
+                    {
+                        "check_id": "CKV_AWS_19",
+                        "check_name": "Ensure S3 encrypted",
+                        "resource": "module.ex_b.aws_s3_bucket.this",
+                        "file_abs_path": staged_tf,
+                        "file_line_range": [1, 1],
+                    },
+                    {
+                        "check_id": "CKV_AWS_19",
+                        "check_name": "Ensure S3 encrypted",
+                        "resource": "module.ex_a.aws_s3_bucket.this",
+                        "file_abs_path": staged_tf,
+                        "file_line_range": [1, 1],
+                    },
+                    {
+                        "check_id": "CKV_AWS_145",
+                        "check_name": "Ensure S3 KMS encrypted",
+                        "resource": "module.ex_a.aws_s3_bucket.this",
+                        "file_abs_path": staged_tf,
+                        "file_line_range": [1, 1],
+                    },
+                ]
+            }
+        }
+        return subprocess.CompletedProcess(cmd, 1, stdout=json.dumps(payload), stderr="")
+
+    with patch("privward.scanners.checkov_adapter.subprocess.run", side_effect=fake_run):
+        res = CheckovAdapter(executable="/bin/echo").scan(
+            repo_root=repo,
+            files=discovered_files,
+            scan_id="scan_dedup",
+        )
+
+    assert res.warnings == []
+    assert len(res.findings) == 2
+    by_check = {f.engine_rule_id: f for f in res.findings}
+    assert set(by_check) == {"CKV_AWS_19", "CKV_AWS_145"}
+    # Deterministic canonical pick chooses module.ex_a before module.ex_b.
+    assert by_check["CKV_AWS_19"].location.symbol_context == "module.ex_a.aws_s3_bucket.this"

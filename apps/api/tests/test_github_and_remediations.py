@@ -203,14 +203,16 @@ def test_webhook_hmac_verification_events_and_status_isolation(
 
 def test_webhook_rejects_oversized_payload(tmp_path: Path) -> None:
     db_path = tmp_path / "webhook_limit.db"
+    dummy_secret = _make_webhook_secret()
     settings = Settings(
         environment="test",
         database_url=f"sqlite:///{db_path}",
         auth_enabled=True,
-        github_webhook_secret=_make_webhook_secret(),
+        github_webhook_secret=dummy_secret,
         max_webhook_payload_bytes=2048,
         auto_init_db=True,
     )
+    assert dummy_secret not in repr(settings)
     app = create_app(settings)
     with TestClient(app) as client:
         oversized = json.dumps({"pad": "x" * 4096}).encode("utf-8")

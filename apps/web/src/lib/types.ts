@@ -228,6 +228,36 @@ export interface RemediationPreview {
   created_at: string;
 }
 
+export type RemediationReviewDecision = "approved_for_manual_pr" | "rejected";
+
+export interface RemediationAttemptResponse {
+  id: string;
+  organization_id: string;
+  finding_id: string;
+  llm_provider: string;
+  model_name: string;
+  proposed_diff: string;
+  validation_status: string;
+  validation_report: Record<string, unknown>;
+  reviewed_by_user_id: string | null;
+  created_at: string;
+  human_review_required: boolean;
+  auto_merge_allowed: boolean;
+}
+
+export interface GitHubInstallationStatusResponse {
+  id: string;
+  organization_id: string;
+  installation_id: number;
+  permissions_snapshot: Record<string, unknown>;
+  created_at: string;
+}
+
+export interface GitHubStatusListResponse {
+  permission_mode: string;
+  items: GitHubInstallationStatusResponse[];
+}
+
 export interface ApiConnectionConfig {
   apiUrl: string;
   sessionToken: string;

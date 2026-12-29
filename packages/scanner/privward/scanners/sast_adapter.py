@@ -43,6 +43,16 @@ DEFAULT_FILE_BATCH_SIZE = 200
 SUPPORTED_SAST_LANGUAGES: frozenset[FileLanguage] = frozenset(
     {FileLanguage.PYTHON, FileLanguage.JAVASCRIPT, FileLanguage.TYPESCRIPT}
 )
+_TEST_DIR_PARTS: frozenset[str] = frozenset({"tests", "__tests__", "test"})
+
+
+def _is_test_path(rel_posix: str) -> bool:
+    """Return True when a repo-relative path belongs to a unit/E2E test file."""
+    path = Path(rel_posix)
+    if any(part.lower() in _TEST_DIR_PARTS for part in path.parts[:-1]):
+        return True
+    name_lower = path.name.lower()
+    return ".test." in name_lower or ".spec." in name_lower
 
 
 class ScannerExecutionError(RuntimeError):
@@ -374,6 +384,14 @@ class OpengrepAdapter:
             )
         )
 
+        severity = _map_severity(meta, str(extra.get("severity", "WARNING")))
+        confidence = _map_confidence(meta)
+        explanation = str(extra.get("message", "Potential privacy issue detected."))
+        if pw_rule_id == "PW002" and _is_test_path(rel_posix):
+            severity = Severity.INFO
+            confidence = Confidence.LOW
+            explanation = f"{explanation} (test-file context: verify no real token/PII)"
+
         return Finding(
             finding_id=make_finding_id(fingerprint),
             fingerprint=fingerprint,
@@ -383,8 +401,8 @@ class OpengrepAdapter:
             engine_rule_id=engine_rule_id,
             title=str(meta.get("title", extra.get("message", pw_rule_id))),
             category=_map_category(meta),
-            severity=_map_severity(meta, str(extra.get("severity", "WARNING"))),
-            confidence=_map_confidence(meta),
+            severity=severity,
+            confidence=confidence,
             location=Location(
                 file_path=rel_posix,
                 start_line=start_line,
@@ -395,7 +413,7 @@ class OpengrepAdapter:
                 end_column=int(end_col) if isinstance(end_col, int) and end_col >= 1 else None,
             ),
             evidence=evidence,
-            explanation=str(extra.get("message", "Potential privacy issue detected.")),
+            explanation=explanation,
             potential_impact=str(
                 meta.get(
                     "potential_impact",

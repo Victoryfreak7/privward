@@ -431,5 +431,30 @@ Implemented roadmap items **#2** and **#3** from Section 8 and re-benchmarked al
 - `uv run --offline pytest -v`: **`65 passed in 45.83s`** (`+2` new tests: `test_staged_multidir_runs_single_checkov_invocation_and_filters_example_ckv_tf_1` and `test_pw001_otp_logging_and_pw002_auth_token_storage_gaps_closed`)
 - `uv run --offline python ../../scripts/eval_fixtures.py`: **`13 TP / 0 FP / 0 FN`**, `P=R=F1=1.0`, `exact_line_accuracy=1.0`, `1,426 ms`, `34.28 MiB` RSS (synthetic only).
 
+### 9.5 Follow-Up Polish — `PW004` Deduplication & `PW002` Test-File Downgrade (`2026-12-29`)
+
+Applied the two follow-up recommendations from §9.2 and §9.3:
+
+- **`packages/scanner/privward/scanners/checkov_adapter.py`:** Deduplicated Checkov `--directory` per-caller module expansions deterministically by `(check_id, file_path, start_line, end_line)`, sorting first so the shortest canonical `symbol_context` wins (e.g., `aws_s3_bucket.this` over `module.example.*`) while preserving distinct checks on the same line.
+- **`packages/scanner/privward/scanners/sast_adapter.py`:** For `PW002` matches in test paths (`*.test.*`, `*.spec.*`, `tests/`, `__tests__/`, `test/`), downgraded `severity` to `info` and `confidence` to `low` and appended `(test-file context: verify no real token/PII)` to `explanation` (kept visible, never dropped; `fixtures/vulnerable-nextjs` unaffected).
+
+Re-measured results across the affected repos (`0` warnings):
+
+| Repo | Checkov v3 → v4 (ms) | Total v4 (ms) | `PW004` v3 → v4 | `PW004` Severity Breakdown (v4) | `PW002` v4 Breakdown |
+|---|---:|---:|---:|---|---|
+| `terraform-aws-s3-bucket` | `55,894 → 75,995` *(1.96× vs orig `148,962`)* | 76,266 | **`154 → 16`** (`-89.6%`) | `7 high, 7 medium, 2 low` | — |
+| `terraform-aws-iam` | `30,738 → 33,730` *(4.08× vs orig `137,520`)* | 34,028 | **`378 → 35`** (`-90.7%`) | `4 critical, 31 medium` | — |
+| **Combined Terraform** | `86,632 → 109,725` *(2.61× vs orig `286,482`)* | **110,294** | **`532 → 51`** (**`-90.4%`**) | `4 critical, 7 high, 38 medium, 2 low` | — |
+| `umami` | — | 6,666 | `0` | — | `2` prod **`high/medium`** (`LoginForm.tsx:28`, `lib/client.ts:9`); `1` test **`info/low`** (`LoginTwoFactorPage.test.tsx:37`) |
+| `full-stack-fastapi-template` | — | 965 | `0` | — | `1` prod **`high/medium`** (`useAuth.ts:45`); `1` test **`info/low`** (`login.spec.ts:112`) |
+
+*(Note: Checkov timings in this run overlapped with concurrent `pytest` CPU load; original pre-staging baseline was `286,482 ms` combined.)*
+
+Verification suite after §9.5 polish:
+- `uv run --offline ruff check . ../../scripts/eval_fixtures.py`: `All checks passed!`
+- `uv run --offline mypy`: `Success: no issues found in 42 source files`
+- `uv run --offline pytest -v`: **`67 passed in 61.77s`** (`+2` new unit tests: `test_deduplicates_caller_expanded_checkov_findings_per_line` and `test_pw002_test_files_are_downgraded_to_info_low`)
+- `uv run --offline python ../../scripts/eval_fixtures.py`: **`13 TP / 0 FP / 0 FN`**, `P=R=F1=1.0`, `exact_line_accuracy=1.0`, `1,307 ms`, `34.33 MiB` RSS (synthetic only).
+
 
 

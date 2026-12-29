@@ -12,7 +12,7 @@ import pytest
 import yaml
 
 from privward.core.discovery import discover_repository
-from privward.findings.models import TechnicalVerificationStatus
+from privward.findings.models import Confidence, Severity, TechnicalVerificationStatus
 from privward.scanners.sast_adapter import OpengrepAdapter, ScannerExecutionError
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
@@ -277,4 +277,50 @@ def test_pw001_otp_logging_and_pw002_auth_token_storage_gaps_closed(tmp_path: Pa
         ("PW002", "PW002-JS-STORAGE-TOKEN", "storage.ts", 6),
         ("PW002", "PW002-JS-STORAGE-TOKEN", "storage.ts", 7),
     }, f"Unexpected gap-closure hits: {sorted(hits)}"
+
+
+@pytest.mark.skipif(not HAS_OPENGREP, reason="opengrep binary not installed")
+def test_pw002_test_files_are_downgraded_to_info_low(tmp_path: Path) -> None:
+    """PW002 stays visible in test files but is downgraded to INFO/LOW with context note."""
+    src_dir = tmp_path / "src"
+    src_dir.mkdir()
+    prod = src_dir / "Login.tsx"
+    test = src_dir / "Login.test.tsx"
+    snippet = (
+        "function save(email: string, tok: string) {\n"
+        "  localStorage.setItem('user_email', email);\n"
+        "  sessionStorage.setItem('access_token', tok);\n"
+        "}\n"
+    )
+    prod.write_text(snippet, encoding="utf-8")
+    test.write_text(snippet, encoding="utf-8")
+
+    discovered = discover_repository(tmp_path)
+    result = OpengrepAdapter().scan(
+        repo_root=discovered.root,
+        files=discovered.files,
+        rules_dir=RULES_DIR,
+        scan_id="scan_pw002_test_downgrade",
+    )
+
+    assert result.warnings == []
+    by_key = {(f.location.file_path, f.sub_rule_id): f for f in result.findings}
+
+    prod_pii = by_key[("src/Login.tsx", "PW002-JS-BROWSER-STORAGE")]
+    assert prod_pii.severity == Severity.MEDIUM
+    assert prod_pii.confidence == Confidence.MEDIUM
+    assert "test-file context" not in prod_pii.explanation
+
+    prod_tok = by_key[("src/Login.tsx", "PW002-JS-STORAGE-TOKEN")]
+    assert prod_tok.severity == Severity.HIGH
+
+    test_pii = by_key[("src/Login.test.tsx", "PW002-JS-BROWSER-STORAGE")]
+    assert test_pii.severity == Severity.INFO
+    assert test_pii.confidence == Confidence.LOW
+    assert "test-file context: verify no real token/PII" in test_pii.explanation
+
+    test_tok = by_key[("src/Login.test.tsx", "PW002-JS-STORAGE-TOKEN")]
+    assert test_tok.severity == Severity.INFO
+    assert test_tok.confidence == Confidence.LOW
+    assert "test-file context: verify no real token/PII" in test_tok.explanation
 

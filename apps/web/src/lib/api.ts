@@ -1,9 +1,12 @@
 import type {
   DpdpCatalogueResponse,
   FindingResponse,
+  GitHubStatusListResponse,
   HealthResponse,
   OrganizationResponse,
   PaginatedResponse,
+  RemediationAttemptResponse,
+  RemediationReviewDecision,
   RepositoryResponse,
   ScanRunResponse,
 } from "./types";
@@ -77,11 +80,16 @@ async function requestJson<T>(
   path: string,
   options: ApiClientOptions,
   requireAuth: boolean,
+  init: { method?: "GET" | "POST"; body?: unknown } = {},
 ): Promise<T> {
   const safeBase = validateApiBaseUrl(options.baseUrl);
+  const method = init.method ?? "GET";
   const headers: Record<string, string> = {
     Accept: "application/json",
   };
+  if (init.body !== undefined) {
+    headers["Content-Type"] = "application/json";
+  }
   const token = options.sessionToken?.trim();
   if (requireAuth) {
     if (!token) {
@@ -95,8 +103,9 @@ async function requestJson<T>(
   let response: Response;
   try {
     response = await fetch(`${safeBase}${path}`, {
-      method: "GET",
+      method,
       headers,
+      body: init.body !== undefined ? JSON.stringify(init.body) : undefined,
       cache: "no-store",
       signal: options.signal,
     });
@@ -220,5 +229,64 @@ export function fetchRules(
     `/api/v1/rules${query}`,
     options,
     false,
+  );
+}
+
+export function fetchRemediations(
+  options: ApiClientOptions,
+  params: {
+    finding_id?: string;
+    validation_status?: string;
+    limit?: number;
+    offset?: number;
+  } = {},
+): Promise<PaginatedResponse<RemediationAttemptResponse>> {
+  const query = buildQuery(params);
+  return requestJson<PaginatedResponse<RemediationAttemptResponse>>(
+    `/api/v1/remediations${query}`,
+    options,
+    true,
+  );
+}
+
+export function fetchRemediation(
+  options: ApiClientOptions,
+  attemptId: string,
+): Promise<RemediationAttemptResponse> {
+  return requestJson<RemediationAttemptResponse>(
+    `/api/v1/remediations/${encodeURIComponent(attemptId)}`,
+    options,
+    true,
+  );
+}
+
+export function reviewRemediation(
+  options: ApiClientOptions,
+  attemptId: string,
+  decision: RemediationReviewDecision,
+  note?: string,
+): Promise<RemediationAttemptResponse> {
+  const body: { decision: RemediationReviewDecision; note?: string } = {
+    decision,
+  };
+  const trimmedNote = note?.trim();
+  if (trimmedNote) {
+    body.note = trimmedNote;
+  }
+  return requestJson<RemediationAttemptResponse>(
+    `/api/v1/remediations/${encodeURIComponent(attemptId)}/review`,
+    options,
+    true,
+    { method: "POST", body },
+  );
+}
+
+export function fetchGitHubIntegrationStatus(
+  options: ApiClientOptions,
+): Promise<GitHubStatusListResponse> {
+  return requestJson<GitHubStatusListResponse>(
+    "/api/v1/integrations/github/status",
+    options,
+    true,
   );
 }

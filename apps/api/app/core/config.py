@@ -68,6 +68,7 @@ class Settings(BaseSettings):
     )
     github_webhook_secret: str | None = Field(
         default=None,
+        repr=False,
         validation_alias="PRIVWARD_GITHUB_WEBHOOK_SECRET",
     )
     max_findings_per_scan: int = Field(
