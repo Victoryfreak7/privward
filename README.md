@@ -1,7 +1,7 @@
 # PrivWard
 
 > **Privacy and security checks that developers can actually fix.**  
-> **Status:** Phases 1–3 built (offline CLI scanner `PW001`–`PW006`, versioned DPDP engineering catalogue, SARIF 2.1.0 / Markdown / JSON / Terminal reports, hardened Dockerfile, GitHub Action, CI workflow). **Phase 4 AI remediation and hosted SaaS are not implemented yet.**
+> **Status:** Phases 1–4 built (offline CLI scanner `PW001`–`PW006`, versioned DPDP engineering catalogue, SARIF 2.1.0 / Markdown / JSON / Terminal reports, hardened Dockerfile, GitHub Action, CI workflow, opt-in AI remediation + isolated patch validator). **Hosted SaaS (Phase 5) is not implemented yet.**
 
 > **Legal Disclaimer:** PrivWard is a developer privacy-engineering and security tool, **not** legal advice or a DPDP compliance certification product. All statutory mappings in `rules/dpdp/` are engineering review references pending review by qualified Indian counsel.
 
@@ -17,7 +17,8 @@
 - **Versioned DPDP Engineering Rule Catalogue (`privward rules list`):** `rules/dpdp/v2026.12/catalogue.yaml` tracks statutory provisions, official portal references, effective dates (`2027-05-13`), commencement statuses, and legal certainty levels separately from scanner detectors.
 - **Defense-in-depth redaction:** Verhoeff checksum validation for Aadhaar literals, valid-holder-code PAN, `+91`-prefixed Indian mobiles, and full secret scrubbing prior to any report output.
 - **Output formats:** `--format terminal|json|sarif|markdown` (`SARIF 2.1.0` for GitHub Code Scanning).
-- **CI & Container:** Hardened non-root `Dockerfile`, SHA-256-verified `scripts/install_tools.sh`, Docker-based GitHub Action (`integrations/github-action/action.yml`), and `.github/workflows/ci.yml`.
+- **CI & Container:** Hardened non-root `Dockerfile`, SHA-256-verified `scripts/install_tools.sh`, Docker-based GitHub Action (`integrations/github-action/action.yml`), and `.github/workflows/ci.yml` (verified green on GitHub Actions).
+- **Opt-in AI Remediation & Verified Patch Loop (`privward remediate`):** Vendor-neutral BYO-key LLM abstraction (`openai`, `anthropic`, `gemini`, stdlib HTTPS only), random-nonce XML fencing against indirect prompt injection, strict Pydantic JSON output (no invented legal citations), pure-Python single-file diff validator, disposable temp workspace, syntax check, scrubbed-env test hook, and targeted before/after rescan. **Never auto-merges.**
 
 ## Quick Start (Local)
 
@@ -44,7 +45,8 @@ uv run privward scan ../../fixtures/terraform-examples/insecure
 - Gitleaks scans raw literals, not runtime string concatenation (`"ghp_" + "..."`).
 - Primary Gazette PDF SHA-256 checksums (`rules/dpdp/sources.yaml`) and companion Rule clause under Section 12 remain pending primary PDF verification.
 - Benchmark harness (`scripts/eval_fixtures.py`) currently covers small synthetic fixtures only — real-world OSS repo benchmarks are next.
-- AI-assisted remediation (Phase 4) and hosted SaaS (Phase 5) are not yet built.
+- AI-assisted remediation uses BYO API keys (dry-run by default via `--confirm-send` opt-in); hosted managed AI quotas and SaaS dashboard (Phase 5) are not yet built.
+- For untrusted third-party repositories, optional `test_command` hooks in `validate_patch()` must run inside a `--network=none` non-root container rather than directly on a developer host.
 
 ## Documentation
 
