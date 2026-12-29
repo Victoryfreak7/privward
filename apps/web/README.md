@@ -1,0 +1,48 @@
+# PrivWard Web (`apps/web`)
+
+Developer SaaS frontend for **PrivWard** — *"Privacy and security checks that developers can actually fix."*
+
+> **Legal Disclaimer:** Engineering tool only — **NOT** legal advice or DPDP compliance certification.
+
+## Stack
+
+- Next.js (App Router) + React + TypeScript (`strict: true`)
+- Tailwind CSS v4 (dark-navy / neutral security SaaS palette, system font stack for offline builds)
+- Typed API client (`src/lib/api.ts`) aligned with `apps/api/app/schemas/`
+
+## Pages
+
+| Route | Purpose |
+|---|---|
+| `/` | Landing page, GitHub Action YAML, May 13, 2027 DPDP context, honest measured benchmarks (`docs/EVALUATION.md`), provisional pricing sketch |
+| `/dashboard` | Connected repositories, latest scans, open findings, severity bar, remediation status, rule coverage |
+| `/repositories` | Repository table with scan counts, `.privward.yaml` presence, and links to filtered findings |
+| `/findings` | Interactive client-side search + severity, confidence, rule, status, and repo filters |
+| `/findings/[id]` | Description, `file:line`, redacted evidence, DPDP mapping, remediation hint, AI fix preview (human approval required) |
+| `/remediations` | Unified patch diff view (`verified_resolved` / `regression_detected` / `tests_status`), before/after counts, never auto-merges notice |
+| `/settings` | Session-only API URL & bearer token config, GitHub App read-only docs, RBAC roles, active `/api/v1/rules` catalogue viewer |
+
+## Offline Preview vs. Live API
+
+- Optional build/env variable: `NEXT_PUBLIC_PRIVWARD_API_URL` (e.g., `http://localhost:8000` for local Docker Compose dev).
+- When no API URL and bearer token are configured, tenant views fall back to clearly labeled **Sample Fixture Data (Offline Preview)** derived from PrivWard's local synthetic fixtures (`PW001`–`PW006`, DPDP catalogue `v2026.12.1`). Preview data is never presented as live customer telemetry.
+- When configured via `/settings`, the session token is kept **only** in React state and tab-scoped `sessionStorage` (never `localStorage`, never hardcoded). Clear it anytime via **Clear Session Credentials**.
+- Public read-only `GET /api/v1/rules` is fetched whenever an API URL is set, even without a bearer token.
+- Ensure the FastAPI backend's `PRIVWARD_CORS_ORIGINS` includes your frontend origin (default dev value in `docker-compose.yml` is `http://localhost:3000`).
+- Backend draft-remediation endpoints (`GET/POST /api/v1/remediations` and review) exist in `apps/api`; the `/remediations` UI tab currently renders local CLI validation preview examples (`scripts/run_demo.sh` + illustrative gate examples) rather than live DB records.
+
+## Local Commands
+
+```bash
+npm install
+npm run dev       # http://localhost:3000
+npm run lint
+npm run typecheck # tsc --noEmit
+npm run build
+```
+
+## Security Notes
+
+- Zero `dangerouslySetInnerHTML` — diffs and evidence render strictly as React text nodes.
+- Remote API URLs must use `https://` (`http://` is allowed only for `localhost` / `127.0.0.1`).
+- No tokens or secrets are stored in source code or committed env files.

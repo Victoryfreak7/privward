@@ -14,7 +14,16 @@ from fastapi.responses import JSONResponse
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
 from app import __version__
-from app.api.v1 import findings, health, organizations, repositories, rules, scans
+from app.api.v1 import (
+    findings,
+    health,
+    integrations,
+    organizations,
+    remediations,
+    repositories,
+    rules,
+    scans,
+)
 from app.core.config import Settings, get_settings
 from app.db.session import create_db_engine, init_db, make_session_factory
 
@@ -61,19 +70,20 @@ class SecurityHeadersMiddleware:
         await self._app(scope, receive, _send_with_headers)
 
 
-class ScanPayloadLimitMiddleware:
-    """Reject oversized ``POST /api/v1/scans`` bodies before JSON parsing."""
+class RequestBodyLimitMiddleware:
+    """Reject oversized bodies on configured POST routes before JSON parsing."""
 
-    def __init__(self, app: ASGIApp, *, max_bytes: int) -> None:
+    def __init__(self, app: ASGIApp, *, route_limits: dict[str, int]) -> None:
         self._app = app
-        self._max_bytes = max_bytes
+        self._route_limits = route_limits
 
     async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
-        if (
-            scope.get("type") != "http"
-            or scope.get("method") != "POST"
-            or scope.get("path") != "/api/v1/scans"
-        ):
+        if scope.get("type") != "http" or scope.get("method") != "POST":
+            await self._app(scope, receive, send)
+            return
+
+        max_bytes = self._route_limits.get(str(scope.get("path", "")))
+        if max_bytes is None:
             await self._app(scope, receive, send)
             return
 
@@ -89,10 +99,10 @@ class ScanPayloadLimitMiddleware:
                 )
                 await response(scope, receive, send)
                 return
-            if content_length > self._max_bytes:
+            if content_length > max_bytes:
                 response = JSONResponse(
                     status_code=status.HTTP_413_CONTENT_TOO_LARGE,
-                    content={"detail": "Scan payload exceeds configured size limit."},
+                    content={"detail": "Request payload exceeds configured size limit."},
                 )
                 await response(scope, receive, send)
                 return
@@ -106,10 +116,10 @@ class ScanPayloadLimitMiddleware:
                 return
             chunk = bytes(event.get("body", b""))
             total_bytes += len(chunk)
-            if total_bytes > self._max_bytes:
+            if total_bytes > max_bytes:
                 response = JSONResponse(
                     status_code=status.HTTP_413_CONTENT_TOO_LARGE,
-                    content={"detail": "Scan payload exceeds configured size limit."},
+                    content={"detail": "Request payload exceeds configured size limit."},
                 )
                 await response(scope, receive, send)
                 return
@@ -169,7 +179,13 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             allow_headers=["Authorization", "Content-Type"],
         )
 
-    app.add_middleware(ScanPayloadLimitMiddleware, max_bytes=cfg.max_scan_payload_bytes)
+    app.add_middleware(
+        RequestBodyLimitMiddleware,
+        route_limits={
+            "/api/v1/scans": cfg.max_scan_payload_bytes,
+            "/api/v1/integrations/github/webhook": cfg.max_webhook_payload_bytes,
+        },
+    )
     app.add_middleware(SecurityHeadersMiddleware, enable_docs=cfg.enable_docs)
 
     @app.exception_handler(RequestValidationError)
@@ -203,6 +219,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(repositories.router)
     app.include_router(scans.router)
     app.include_router(findings.router)
+    app.include_router(remediations.router)
+    app.include_router(integrations.router)
     app.include_router(rules.router)
 
     return app

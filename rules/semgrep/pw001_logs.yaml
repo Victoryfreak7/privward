@@ -94,6 +94,54 @@ rules:
           metavariable: $VAR
           regex: "^(user|customer|profile|account|applicant|patient)(_data|_obj|_profile)?$"
 
+  - id: privward.python.pw001.log-otp-code
+    languages: [python]
+    severity: WARNING
+    message: "Potential OTP or verification code passed to an application logger."
+    metadata:
+      pw_rule_id: "PW001"
+      pw_sub_rule_id: "PW001-PY-LOG-OTP"
+      title: "Potential OTP or verification code logged"
+      category: "security"
+      severity: "high"
+      confidence: "medium"
+      sink_type: "application_log"
+      data_types_hint: ["otp", "verification_code"]
+      verification_status: "unverified_static_match"
+      potential_impact: "Logging one-time passwords or verification codes enables account takeover for anyone with log read access."
+      suggested_remediation: "Remove verification/OTP codes from log calls (even in fallback/debug handlers) and log only an opaque request or verification ID."
+    pattern-either:
+      - patterns:
+          - pattern-either:
+              - pattern: logger.$METHOD(..., otp=$VAL, ...)
+              - pattern: logger.$METHOD(..., otp_code=$VAL, ...)
+              - pattern: logger.$METHOD(..., verification_code=$VAL, ...)
+              - pattern: logger.$METHOD(..., reset_code=$VAL, ...)
+              - pattern: logger.$METHOD(..., mfa_code=$VAL, ...)
+              - pattern: logger.$METHOD(..., totp_code=$VAL, ...)
+              - pattern: logging.$METHOD(..., otp=$VAL, ...)
+              - pattern: logging.$METHOD(..., otp_code=$VAL, ...)
+              - pattern: logging.$METHOD(..., verification_code=$VAL, ...)
+          - metavariable-regex:
+              metavariable: $METHOD
+              regex: "^(debug|info|warning|warn|error|critical|exception)$"
+          - metavariable-regex:
+              metavariable: $VAL
+              regex: "^(?!None$|True$|False$|len\\(|bool\\(|mask\\(|redact\\().+"
+      - patterns:
+          - pattern-either:
+              - pattern: logger.$METHOD($MSG, ..., code=$VAL, ...)
+              - pattern: logging.$METHOD($MSG, ..., code=$VAL, ...)
+          - metavariable-regex:
+              metavariable: $METHOD
+              regex: "^(debug|info|warning|warn|error|critical|exception)$"
+          - metavariable-regex:
+              metavariable: $MSG
+              regex: "(?i).*(otp|verif|mfa|2fa|totp|one[-_ ]?time|magic[-_ ]?link|password[-_ ]?reset).*"
+          - metavariable-regex:
+              metavariable: $VAL
+              regex: "^(?!None$|True$|False$|len\\(|bool\\(|mask\\(|redact\\().+"
+
   - id: privward.js.pw001.log-pii-taint
     languages: [javascript, typescript]
     severity: WARNING

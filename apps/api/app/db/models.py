@@ -130,6 +130,26 @@ class GitHubInstallation(Base):
     )
 
 
+class PendingGitHubInstallation(Base):
+    """Unlinked GitHub App installation events awaiting explicit org binding."""
+
+    __tablename__ = "pending_github_installations"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=_new_uuid)
+    installation_id: Mapped[int] = mapped_column(BigInteger, unique=True, nullable=False)
+    account_login: Mapped[str | None] = mapped_column(String(120), nullable=True)
+    status: Mapped[str] = mapped_column(String(32), default="pending_link", nullable=False)
+    permissions_snapshot: Mapped[dict[str, Any]] = mapped_column(
+        JSONType, default=dict, nullable=False
+    )
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=_utcnow, nullable=False
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=_utcnow, onupdate=_utcnow, nullable=False
+    )
+
+
 class Repository(Base):
     __tablename__ = "repositories"
     __table_args__ = (

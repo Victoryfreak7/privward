@@ -207,3 +207,74 @@ def test_pw001_tuning_suppresses_known_fps_without_weakening_real_leaks(tmp_path
         ("PW001", "sample.ts", 13),
     }, f"Unexpected PW001 hits: {sorted(hits)}"
 
+
+@pytest.mark.skipif(not HAS_OPENGREP, reason="opengrep binary not installed")
+def test_pw001_otp_logging_and_pw002_auth_token_storage_gaps_closed(tmp_path: Path) -> None:
+    """Catch OTP verification code logs and browser auth-token storage without UI noise."""
+    py_file = tmp_path / "otp.py"
+    py_file.write_text(
+        "\n".join(
+            [
+                "import logging",
+                "logger = logging.getLogger(__name__)",
+                "",
+                "def send(vid, code, otp):",
+                "    logger.warning(",
+                "        'Email verification requested',",
+                "        email_verification_id=vid,",
+                "        code=code,",
+                "    )",
+                "    logger.info('Sending challenge', otp_code=otp)",
+                "    logger.error('HTTP request failed', code=500)",
+                "    logger.warning('Email verification failed', code=None)",
+                "    logger.info('OTP stats', otp=len(otp))",
+            ]
+        )
+        + "\n",
+        encoding="utf-8",
+    )
+
+    ts_file = tmp_path / "storage.ts"
+    ts_file.write_text(
+        "\n".join(
+            [
+                "const AUTH_TOKEN = 'app.auth';",
+                "const LOCALE_CONFIG = 'app.locale';",
+                "declare function setItem(k: string, v: any): void;",
+                "function demo(tok: string, val: string) {",
+                "  sessionStorage.setItem('app.partial-token', tok);",
+                "  localStorage.setItem('access_token', tok);",
+                "  setItem(AUTH_TOKEN, tok);",
+                "  localStorage.setItem('theme', 'dark');",
+                "  localStorage.setItem('locale', 'en');",
+                "  localStorage.setItem('sidebar_collapsed', 'true');",
+                "  localStorage.setItem('onboarding_step', '2');",
+                "  setItem(LOCALE_CONFIG, val);",
+                "}",
+            ]
+        )
+        + "\n",
+        encoding="utf-8",
+    )
+
+    discovered = discover_repository(tmp_path)
+    result = OpengrepAdapter().scan(
+        repo_root=discovered.root,
+        files=discovered.files,
+        rules_dir=RULES_DIR,
+        scan_id="scan_oos_gaps",
+    )
+
+    assert result.warnings == []
+    hits = {
+        (f.rule_id, f.sub_rule_id, f.location.file_path, f.location.start_line)
+        for f in result.findings
+    }
+    assert hits == {
+        ("PW001", "PW001-PY-LOG-OTP", "otp.py", 5),
+        ("PW001", "PW001-PY-LOG-OTP", "otp.py", 10),
+        ("PW002", "PW002-JS-STORAGE-TOKEN", "storage.ts", 5),
+        ("PW002", "PW002-JS-STORAGE-TOKEN", "storage.ts", 6),
+        ("PW002", "PW002-JS-STORAGE-TOKEN", "storage.ts", 7),
+    }, f"Unexpected gap-closure hits: {sorted(hits)}"
+

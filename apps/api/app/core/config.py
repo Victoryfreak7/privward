@@ -60,6 +60,16 @@ class Settings(BaseSettings):
         le=20 * 1024 * 1024,
         validation_alias="PRIVWARD_API_MAX_SCAN_PAYLOAD_BYTES",
     )
+    max_webhook_payload_bytes: int = Field(
+        default=1 * 1024 * 1024,
+        ge=1024,
+        le=5 * 1024 * 1024,
+        validation_alias="PRIVWARD_API_MAX_WEBHOOK_PAYLOAD_BYTES",
+    )
+    github_webhook_secret: str | None = Field(
+        default=None,
+        validation_alias="PRIVWARD_GITHUB_WEBHOOK_SECRET",
+    )
     max_findings_per_scan: int = Field(
         default=1000,
         ge=1,
@@ -93,6 +103,14 @@ class Settings(BaseSettings):
         if not cleaned:
             raise ValueError("DATABASE_URL must not be empty.")
         return cleaned
+
+    @field_validator("github_webhook_secret")
+    @classmethod
+    def _normalize_webhook_secret(cls, value: str | None) -> str | None:
+        if value is None:
+            return None
+        cleaned = value.strip()
+        return cleaned or None
 
     @model_validator(mode="after")
     def _enforce_fail_closed_security(self) -> Settings:

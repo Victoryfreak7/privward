@@ -1,11 +1,17 @@
 """Checkov IaC adapter for PW004 (Terraform AWS storage, encryption, IAM).
 
 Design & security guarantees (ADR-001 + Threat Model T01-T04):
-- Uses Checkov 3.4+ with ``--framework terraform --skip-download --output json``.
-- Passes only pre-validated ``.tf`` file paths from ``core.discovery`` (batched).
+- Uses Checkov 3.4+ with ``--directory <staged_root> --framework terraform``
+  and ``--skip-download --output json``.
+- Stages only pre-validated regular ``.tf`` files from ``core.discovery`` (zero symlinks)
+  into a single ephemeral ``TemporaryDirectory`` so Checkov runs once across multi-dir repos.
 - Calls ``subprocess.run(..., shell=False, timeout=...)`` strictly.
-- Verifies every reported path resolves strictly inside ``repo_root``.
+- Maps staged paths back to ``repo_root`` and verifies every reported path resolves
+  strictly inside ``repo_root``.
 - Redacts extracted code blocks via ``findings.redactor.redact_evidence``.
+- By default, suppresses only ``CKV_TF_1`` (unpinned module source commit hash) inside
+  ``examples/``, ``tests/``, and ``fixtures/`` directories — never hiding storage,
+  public-access, encryption, or IAM findings anywhere.
 """
 
 from __future__ import annotations
@@ -13,6 +19,7 @@ from __future__ import annotations
 import json
 import shutil
 import subprocess
+import tempfile
 import time
 from datetime import UTC, datetime
 from pathlib import Path
@@ -39,6 +46,11 @@ from privward.scanners.sast_adapter import AdapterResult, ScannerExecutionError
 
 DEFAULT_CHECKOV_TIMEOUT_SECONDS = 180
 DEFAULT_TF_BATCH_SIZE = 100
+_EXAMPLE_PATH_PARTS: frozenset[str] = frozenset(
+    {"examples", "example", "tests", "test", "fixtures"}
+)
+# Hygiene-only checks suppressed in example/test/fixture paths when include_example_checks=False.
+_EXAMPLE_HYGIENE_CHECKS: frozenset[str] = frozenset({"CKV_TF_1"})
 
 # Explicit severities for high-signal AWS storage/IAM rules (fallback: MEDIUM).
 _CRITICAL_CHECKS: frozenset[str] = frozenset(
@@ -99,8 +111,9 @@ def _format_code_block(code_block: object) -> str:
     return "\n".join(lines).strip()
 
 
-def _chunked(items: list[Path], size: int) -> list[list[Path]]:
-    return [items[idx : idx + size] for idx in range(0, len(items), size)]
+def _is_example_path(rel_posix: str) -> bool:
+    parent_parts = Path(rel_posix).parts[:-1]
+    return any(part.lower() in _EXAMPLE_PATH_PARTS for part in parent_parts)
 
 
 class CheckovAdapter:
@@ -112,10 +125,13 @@ class CheckovAdapter:
         executable: str | None = None,
         timeout_seconds: int = DEFAULT_CHECKOV_TIMEOUT_SECONDS,
         batch_size: int = DEFAULT_TF_BATCH_SIZE,
+        include_example_checks: bool = False,
     ) -> None:
         self._executable = executable
         self._timeout_seconds = timeout_seconds
+        # Retained for backwards compatibility; staged --directory runs Checkov once.
         self._batch_size = batch_size
+        self._include_example_checks = include_example_checks
 
     def _resolve_binary(self) -> str:
         if self._executable:
@@ -172,59 +188,85 @@ class CheckovAdapter:
         findings_by_fp: dict[str, Finding] = {}
         warnings: list[str] = []
 
-        # Group by parent directory so Checkov resolves sibling S3/policy attachments
-        # while still restricting inputs strictly to validated regular .tf files.
-        by_dir: dict[Path, list[Path]] = {}
-        for tf_path in tf_files:
-            by_dir.setdefault(tf_path.parent, []).append(tf_path)
-
-        for dir_files in by_dir.values():
-            for batch in _chunked(sorted(dir_files), self._batch_size):
-                cmd = [
-                    binary,
-                    "--framework",
-                    "terraform",
-                    "--skip-download",
-                    "--output",
-                    "json",
-                    "--quiet",
-                    "--soft-fail",
-                ]
-                for path in batch:
-                    cmd.extend(["-f", str(path)])
-
+        # Stage only validated regular .tf files into one ephemeral directory so Checkov
+        # parses the entire repo in a single subprocess instead of once per subdirectory.
+        with tempfile.TemporaryDirectory(prefix="privward_tf_") as tmp_dir:
+            staged_root = Path(tmp_dir).resolve(strict=True)
+            staged_count = 0
+            for tf_path in sorted(tf_files):
+                if tf_path.is_symlink():
+                    warnings.append(f"Skipped symlink Terraform file: {tf_path}")
+                    continue
                 try:
-                    proc = subprocess.run(  # noqa: S603
-                        cmd,
-                        shell=False,
-                        capture_output=True,
-                        text=True,
-                        timeout=self._timeout_seconds,
-                        cwd=root,
-                        check=False,
-                    )
-                except subprocess.TimeoutExpired as exc:
-                    raise ScannerExecutionError(
-                        f"Checkov timed out after {self._timeout_seconds}s."
-                    ) from exc
-                except OSError as exc:
-                    raise ScannerExecutionError(f"Failed to execute Checkov: {exc}") from exc
+                    resolved_src = tf_path.resolve(strict=True)
+                except OSError:
+                    warnings.append(f"Skipped unreadable Terraform file: {tf_path}")
+                    continue
+                if not resolved_src.is_relative_to(root) or not resolved_src.is_file():
+                    warnings.append(f"Rejected out-of-root Terraform file: {tf_path}")
+                    continue
+                rel_path = resolved_src.relative_to(root)
+                dest = staged_root / rel_path
+                if not dest.resolve(strict=False).is_relative_to(staged_root):
+                    warnings.append(f"Rejected escaping staged Terraform path: {rel_path}")
+                    continue
+                dest.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copy2(resolved_src, dest)
+                staged_count += 1
 
-                if proc.returncode not in (0, 1):
-                    stderr_preview = (proc.stderr or proc.stdout).strip()[:400]
-                    raise ScannerExecutionError(
-                        f"Checkov exited with code {proc.returncode}: {stderr_preview}"
-                    )
-
-                batch_findings, batch_warnings = self._parse_output(
-                    raw_json=proc.stdout,
-                    repo_root=root,
-                    scan_id=scan_id,
-                    timestamp=timestamp,
+            if staged_count == 0:
+                return AdapterResult(
+                    engine=SourceEngine.CHECKOV,
+                    warnings=warnings,
+                    duration_ms=int((time.monotonic() - start) * 1000),
+                    engine_version=version,
                 )
-                warnings.extend(batch_warnings)
-                for finding in batch_findings:
-                    findings_by_fp.setdefault(finding.fingerprint, finding)
+
+            cmd = [
+                binary,
+                "--directory",
+                str(staged_root),
+                "--framework",
+                "terraform",
+                "--skip-download",
+                "--output",
+                "json",
+                "--quiet",
+                "--soft-fail",
+            ]
+            try:
+                proc = subprocess.run(  # noqa: S603
+                    cmd,
+                    shell=False,
+                    capture_output=True,
+                    text=True,
+                    timeout=self._timeout_seconds,
+                    cwd=staged_root,
+                    check=False,
+                )
+            except subprocess.TimeoutExpired as exc:
+                raise ScannerExecutionError(
+                    f"Checkov timed out after {self._timeout_seconds}s."
+                ) from exc
+            except OSError as exc:
+                raise ScannerExecutionError(f"Failed to execute Checkov: {exc}") from exc
+
+            if proc.returncode not in (0, 1):
+                stderr_preview = (proc.stderr or proc.stdout).strip()[:400]
+                raise ScannerExecutionError(
+                    f"Checkov exited with code {proc.returncode}: {stderr_preview}"
+                )
+
+            parsed_findings, parsed_warnings = self._parse_output(
+                raw_json=proc.stdout,
+                repo_root=root,
+                staged_root=staged_root,
+                scan_id=scan_id,
+                timestamp=timestamp,
+            )
+            warnings.extend(parsed_warnings)
+            for finding in parsed_findings:
+                findings_by_fp.setdefault(finding.fingerprint, finding)
 
         duration_ms = int((time.monotonic() - start) * 1000)
         ordered = sorted(
@@ -246,6 +288,7 @@ class CheckovAdapter:
         repo_root: Path,
         scan_id: str,
         timestamp: datetime,
+        staged_root: Path | None = None,
     ) -> tuple[list[Finding], list[str]]:
         if not raw_json.strip():
             return [], []
@@ -277,6 +320,7 @@ class CheckovAdapter:
                 finding = self._normalize_check(
                     item=item,
                     repo_root=repo_root,
+                    staged_root=staged_root,
                     scan_id=scan_id,
                     timestamp=timestamp,
                     warnings=warnings,
@@ -294,6 +338,7 @@ class CheckovAdapter:
         scan_id: str,
         timestamp: datetime,
         warnings: list[str],
+        staged_root: Path | None = None,
     ) -> Finding | None:
         raw_abs = item.get("file_abs_path") or item.get("file_path")
         if not isinstance(raw_abs, str):
@@ -301,13 +346,36 @@ class CheckovAdapter:
 
         cleaned = raw_abs.lstrip("/") if not Path(raw_abs).is_absolute() else raw_abs
         candidate = Path(cleaned)
-        if not candidate.is_absolute():
-            candidate = repo_root / candidate
-        try:
-            resolved = candidate.resolve(strict=True)
-        except OSError:
-            warnings.append(f"Skipped unreadable Checkov path: {raw_abs}")
-            return None
+
+        if staged_root is not None:
+            if not candidate.is_absolute():
+                candidate = staged_root / candidate
+            try:
+                resolved_staged = candidate.resolve(strict=True)
+            except OSError:
+                warnings.append(f"Skipped unreadable Checkov path: {raw_abs}")
+                return None
+            if not resolved_staged.is_relative_to(staged_root):
+                warnings.append(f"Rejected out-of-root Checkov path: {raw_abs}")
+                return None
+            rel_path = resolved_staged.relative_to(staged_root)
+            original_candidate = repo_root / rel_path
+            if original_candidate.is_symlink():
+                warnings.append(f"Rejected symlink Checkov path: {rel_path}")
+                return None
+            try:
+                resolved = original_candidate.resolve(strict=True)
+            except OSError:
+                warnings.append(f"Skipped unreadable Checkov path: {raw_abs}")
+                return None
+        else:
+            if not candidate.is_absolute():
+                candidate = repo_root / candidate
+            try:
+                resolved = candidate.resolve(strict=True)
+            except OSError:
+                warnings.append(f"Skipped unreadable Checkov path: {raw_abs}")
+                return None
 
         if not resolved.is_relative_to(repo_root):
             warnings.append(f"Rejected out-of-root Checkov path: {raw_abs}")
@@ -315,6 +383,12 @@ class CheckovAdapter:
 
         rel_posix = resolved.relative_to(repo_root).as_posix()
         check_id = str(item.get("check_id", "UNKNOWN")).strip()
+        if (
+            not self._include_example_checks
+            and check_id.upper() in _EXAMPLE_HYGIENE_CHECKS
+            and _is_example_path(rel_posix)
+        ):
+            return None
         check_name = str(item.get("check_name", f"Terraform check {check_id} failed")).strip()
         resource_name = str(item.get("resource", "")).strip() or None
 

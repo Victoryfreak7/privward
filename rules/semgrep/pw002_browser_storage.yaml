@@ -39,3 +39,37 @@ rules:
           - pattern-not: localStorage.setItem("sidebar_collapsed", ...)
           - pattern-not: sessionStorage.setItem("theme", ...)
           - pattern-not: sessionStorage.setItem("locale", ...)
+
+  - id: privward.js.pw002.browser-storage-auth-token
+    languages: [javascript, typescript]
+    severity: WARNING
+    message: "Potential authentication or session token stored in browser storage (XSS exposure risk)."
+    metadata:
+      pw_rule_id: "PW002"
+      pw_sub_rule_id: "PW002-JS-STORAGE-TOKEN"
+      title: "Potential auth token stored in browser storage"
+      category: "security"
+      severity: "high"
+      confidence: "medium"
+      sink_type: "browser_storage"
+      data_types_hint: ["auth_token", "session_token"]
+      verification_status: "unverified_static_match"
+      potential_impact: "Bearer, access, partial, or session tokens in localStorage/sessionStorage can be exfiltrated by any JavaScript running in the origin (e.g., XSS or compromised third-party scripts)."
+      suggested_remediation: "Prefer server-managed HttpOnly, Secure, SameSite cookies instead of storing auth/session tokens in localStorage or sessionStorage."
+    pattern-either:
+      - patterns:
+          - pattern-either:
+              - pattern: localStorage.setItem($KEY, $VAL)
+              - pattern: sessionStorage.setItem($KEY, $VAL)
+          - metavariable-regex:
+              metavariable: $KEY
+              regex: '(?i)^["''`].*(access[_-]?token|refresh[_-]?token|id[_-]?token|auth[_-]?token|partial[_-]?token|session[_-]?token|bearer[_-]?token|\bjwt\b).*["''`]$'
+          - pattern-not-regex: '(?i)(token_expir|has_token|token_type|theme|locale|sidebar_collapsed|onboarding_step)'
+      - patterns:
+          - pattern-either:
+              - pattern: localStorage.setItem($KEY, $VAL)
+              - pattern: sessionStorage.setItem($KEY, $VAL)
+              - pattern: setItem($KEY, $VAL)
+          - metavariable-regex:
+              metavariable: $KEY
+              regex: '(?i)^(AUTH|ACCESS|REFRESH|ID|SESSION|PARTIAL|BEARER|JWT)_?TOKEN(_?KEY)?$'

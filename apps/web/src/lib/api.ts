@@ -1,0 +1,224 @@
+import type {
+  DpdpCatalogueResponse,
+  FindingResponse,
+  HealthResponse,
+  OrganizationResponse,
+  PaginatedResponse,
+  RepositoryResponse,
+  ScanRunResponse,
+} from "./types";
+
+export class ApiError extends Error {
+  readonly status: number;
+
+  constructor(message: string, status: number) {
+    super(message);
+    this.name = "ApiError";
+    this.status = status;
+  }
+}
+
+export function getDefaultApiUrl(): string {
+  const fromEnv = process.env.NEXT_PUBLIC_PRIVWARD_API_URL;
+  return typeof fromEnv === "string" ? fromEnv.trim() : "";
+}
+
+/**
+ * Enforce https:// for remote API hosts; allow http:// only for local loopback dev.
+ */
+export function validateApiBaseUrl(rawUrl: string): string {
+  const trimmed = rawUrl.trim().replace(/\/+$/, "");
+  if (!trimmed) {
+    throw new Error("API URL is empty.");
+  }
+  let parsed: URL;
+  try {
+    parsed = new URL(trimmed);
+  } catch {
+    throw new Error("Enter a valid URL (for example http://localhost:8000).");
+  }
+  if (parsed.username || parsed.password || parsed.search || parsed.hash) {
+    throw new Error(
+      "API URL must not include embedded credentials, query parameters, or fragments.",
+    );
+  }
+  const isHttps = parsed.protocol === "https:";
+  const isLocalHttp =
+    parsed.protocol === "http:" &&
+    (parsed.hostname === "localhost" || parsed.hostname === "127.0.0.1");
+  if (!isHttps && !isLocalHttp) {
+    throw new Error(
+      "API URL must use https:// (http:// is permitted only for localhost / 127.0.0.1).",
+    );
+  }
+  const pathname = parsed.pathname === "/" ? "" : parsed.pathname.replace(/\/+$/, "");
+  return `${parsed.origin}${pathname}`;
+}
+
+export interface ApiClientOptions {
+  baseUrl: string;
+  sessionToken?: string;
+  signal?: AbortSignal;
+}
+
+function buildQuery(
+  params: Record<string, string | number | boolean | undefined | null>,
+): string {
+  const search = new URLSearchParams();
+  for (const [key, value] of Object.entries(params)) {
+    if (value === undefined || value === null || value === "") continue;
+    search.set(key, String(value));
+  }
+  const encoded = search.toString();
+  return encoded ? `?${encoded}` : "";
+}
+
+async function requestJson<T>(
+  path: string,
+  options: ApiClientOptions,
+  requireAuth: boolean,
+): Promise<T> {
+  const safeBase = validateApiBaseUrl(options.baseUrl);
+  const headers: Record<string, string> = {
+    Accept: "application/json",
+  };
+  const token = options.sessionToken?.trim();
+  if (requireAuth) {
+    if (!token) {
+      throw new ApiError("A bearer session token is required for tenant endpoints.", 401);
+    }
+    headers.Authorization = `Bearer ${token}`;
+  } else if (token) {
+    headers.Authorization = `Bearer ${token}`;
+  }
+
+  let response: Response;
+  try {
+    response = await fetch(`${safeBase}${path}`, {
+      method: "GET",
+      headers,
+      cache: "no-store",
+      signal: options.signal,
+    });
+  } catch (err) {
+    if (err instanceof Error && err.name === "AbortError") {
+      throw err;
+    }
+    throw new ApiError(
+      "Network or CORS error reaching the PrivWard API. Verify the server is running and PRIVWARD_CORS_ORIGINS allows this origin.",
+      0,
+    );
+  }
+
+  if (!response.ok) {
+    let detail = `API request failed (${response.status}).`;
+    try {
+      const body = (await response.json()) as { detail?: unknown };
+      if (typeof body.detail === "string" && body.detail.trim()) {
+        detail = body.detail;
+      }
+    } catch {
+      // Keep sanitized status message only.
+    }
+    throw new ApiError(detail, response.status);
+  }
+
+  return (await response.json()) as T;
+}
+
+export function fetchHealth(options: ApiClientOptions): Promise<HealthResponse> {
+  return requestJson<HealthResponse>("/health", options, false);
+}
+
+export function fetchOrganizations(
+  options: ApiClientOptions,
+): Promise<OrganizationResponse[]> {
+  return requestJson<OrganizationResponse[]>("/api/v1/organizations", options, true);
+}
+
+export function fetchRepositories(
+  options: ApiClientOptions,
+  params: { active?: boolean; limit?: number; offset?: number } = {},
+): Promise<PaginatedResponse<RepositoryResponse>> {
+  const query = buildQuery(params);
+  return requestJson<PaginatedResponse<RepositoryResponse>>(
+    `/api/v1/repositories${query}`,
+    options,
+    true,
+  );
+}
+
+export function fetchScans(
+  options: ApiClientOptions,
+  params: {
+    repository_id?: string;
+    status?: string;
+    limit?: number;
+    offset?: number;
+  } = {},
+): Promise<PaginatedResponse<ScanRunResponse>> {
+  const query = buildQuery(params);
+  return requestJson<PaginatedResponse<ScanRunResponse>>(
+    `/api/v1/scans${query}`,
+    options,
+    true,
+  );
+}
+
+export function fetchScan(
+  options: ApiClientOptions,
+  scanId: string,
+): Promise<ScanRunResponse> {
+  return requestJson<ScanRunResponse>(
+    `/api/v1/scans/${encodeURIComponent(scanId)}`,
+    options,
+    true,
+  );
+}
+
+export function fetchFindings(
+  options: ApiClientOptions,
+  params: {
+    severity?: string;
+    confidence?: string;
+    rule_id?: string;
+    repo_id?: string;
+    status?: string;
+    scan_run_id?: string;
+    limit?: number;
+    offset?: number;
+  } = {},
+): Promise<PaginatedResponse<FindingResponse>> {
+  const query = buildQuery(params);
+  return requestJson<PaginatedResponse<FindingResponse>>(
+    `/api/v1/findings${query}`,
+    options,
+    true,
+  );
+}
+
+export function fetchFinding(
+  options: ApiClientOptions,
+  findingId: string,
+): Promise<FindingResponse> {
+  return requestJson<FindingResponse>(
+    `/api/v1/findings/${encodeURIComponent(findingId)}`,
+    options,
+    true,
+  );
+}
+
+/**
+ * Public read-only DPDP engineering rule catalogue endpoint (no auth required).
+ */
+export function fetchRules(
+  options: ApiClientOptions,
+  params: { rule_id?: string; commencement_status?: string } = {},
+): Promise<DpdpCatalogueResponse> {
+  const query = buildQuery(params);
+  return requestJson<DpdpCatalogueResponse>(
+    `/api/v1/rules${query}`,
+    options,
+    false,
+  );
+}

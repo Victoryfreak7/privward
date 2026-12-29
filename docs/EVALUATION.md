@@ -368,4 +368,68 @@ Severity breakdown across both Terraform modules: **`3 critical`, `2 high`, `47 
 2. **Direct auth-token in `sessionStorage` (`PW002` gap, second independent repo):** `umami/src/app/login/LoginForm.tsx:28` executes `sessionStorage.setItem('umami.partial-token', response.partialToken)`. Confirms the same missing `*-token` key rule seen earlier in `full-stack-fastapi-template`.
 3. **Helper-wrapped auth-token in `localStorage` (`PW002` gap):** `umami/src/lib/client.ts:9` calls `setItem(AUTH_TOKEN, token)` which delegates to `umami/src/lib/storage.ts:3` (`(session ? sessionStorage : localStorage).setItem(key, JSON.stringify(data))`). Missed because `pw002_browser_storage.yaml` only matches direct `localStorage`/`sessionStorage` calls with literal string keys, not wrapper helpers or constant keys.
 
+---
+
+## 9. Checkov Staging Fix & Gap-Closure Re-Benchmark (`2026-12-29`)
+
+Implemented roadmap items **#2** and **#3** from Section 8 and re-benchmarked all **13 warm clones** (`5` unseen OOS + `8` original, `4,417` total files, `0` warnings):
+
+- **`packages/scanner/privward/scanners/checkov_adapter.py`:** Replaced per-subdirectory `checkov -f ...` loops (`50` subprocesses across S3+IAM) with a single ephemeral `TemporaryDirectory` staging only validated regular `.tf` files (zero symlinks, strict `is_relative_to` mapping back to `repo_root`) scanned via **one** `checkov --directory <staged_root>` call. Added `include_example_checks: bool = False`, suppressing **only** `CKV_TF_1` inside `examples/`/`example/`/`tests/`/`test/`/`fixtures/` (never suppressing storage, encryption, public-access, or IAM findings anywhere).
+- **`rules/semgrep/pw001_logs.yaml`:** Added narrow `privward.python.pw001.log-otp-code` (`PW001-PY-LOG-OTP`, `category: security`, `severity: high`) covering explicit `otp`/`otp_code`/`verification_code`/`reset_code`/`mfa_code`/`totp_code` log kwargs and `code=` when the log message mentions OTP/verification/MFA/2FA/TOTP/reset (excluding `None`/`True`/`False`/`len(`/ `bool(`/ `mask(`/ `redact(`).
+- **`rules/semgrep/pw002_browser_storage.yaml`:** Added general `privward.js.pw002.browser-storage-auth-token` (`PW002-JS-STORAGE-TOKEN`, `category: security`, `severity: high`) covering direct `localStorage`/`sessionStorage` auth/session token keys (`access_token`, `refresh_token`, `id_token`, `auth_token`, `partial_token`, `session_token`, `bearer_token`, `\bjwt\b`) and `setItem(<TOKEN_CONST>, ...)` wrapper calls (no repo-specific strings hardcoded).
+
+### 9.1 Before vs. After Performance & Finding Counts (`13` Repos, `4,417` Files)
+
+| Repo | Files | Before (ms) | After (ms) | Checkov Before (ms) | Checkov After (ms) | Speedup | PW001 b→a | PW002 b→a | PW003 b→a | PW004 b→a (unique locs*) | PW005 b→a |
+|---|---:|---:|---:|---:|---:|---:|---|---|---|---|---|
+| `fief` | 500 | 1,768 | 1,577 | 0 | 0 | — | `0→1` | `0→0` | `0→0` | `0→0` | `1→1` |
+| `taxonomy` | 169 | 516 | 526 | 0 | 0 | — | `0→0` | `0→0` | `0→0` | `0→0` | `0→0` |
+| `umami` | 1,874 | 6,624 | 6,712 | 0 | 0 | — | `0→0` | `0→3` | `0→0` | `0→0` | `1→1` |
+| `terraform-aws-s3-bucket` | 144 | 149,185 | **56,120** | 148,962 | **55,894** | **2.67×** (`-62.5%`) | `0→0` | `0→0` | `0→0` | `27→154` (`26→16`) | `1→1` |
+| `terraform-aws-iam` | 138 | 137,812 | **30,971** | 137,520 | **30,738** | **4.47×** (`-77.6%`) | `0→0` | `0→0` | `0→0` | `27→378` (`27→35`) | `0→0` |
+| `full-stack-fastapi-template` | 239 | 1,061 | 904 | 0 | 0 | — | `0→0` | `0→2` | `0→0` | `0→0` | `0→0` |
+| `fastapi-realworld-example-app` | 124 | 571 | 597 | 0 | 0 | — | `0→0` | `0→0` | `0→0` | `0→0` | `0→0` |
+| `nextjs-subscription-payments` | 84 | 492 | 494 | 0 | 0 | — | `0→0` | `0→0` | `0→0` | `0→0` | `1→1` |
+| `commerce` | 76 | 415 | 394 | 0 | 0 | — | `0→0` | `0→0` | `0→0` | `0→0` | `0→0` |
+| `fastapi-users` | 149 | 781 | 697 | 0 | 0 | — | `0→0` | `0→0` | `0→0` | `0→0` | `16→16` |
+| `fastapi-boilerplate` | 498 | 2,871 | 2,314 | 0 | 0 | — | `0→0` | `0→0` | `0→0` | `0→0` | `7→7` |
+| `Next-js-Boilerplate` | 99 | 867 | 755 | 0 | 0 | — | `0→0` | `0→0` | `0→0` | `0→0` | `1→1` |
+| `saas-starter-kit` | 323 | 1,379 | 1,232 | 0 | 0 | — | `2→2` | `0→0` | `0→0` | `0→0` | `2→2` |
+| **Combined Terraform Checkov** | **282** | **286,997** | **87,091** | **286,482** | **86,632** | **3.31×** (`-69.8%`) | `0→0` | `0→0` | `0→0` | `54→532` (`53→51`) | `1→1` |
+
+*\*Unique `(check_id, file_path, start_line)` locations; see §9.3 for why `--directory` expands reusable-module callers into per-instance records. `PW006` stayed `13` (`1` missing-config advisory per repo); warnings stayed `0` across all 13 repos; all `30` `PW005` findings stayed `evidence.redacted: true`.*
+
+### 9.2 Classification of All `PW001`–`PW003` Hits After Gap Closure (`8` Total Across `13` Repos)
+
+| Repo | Rule / Sub-Rule | Location | Verdict | Reason |
+|---|---|---|---|---|
+| `fief` | `PW001` / `PW001-PY-LOG-OTP` | `fief/tasks/email_verification.py:57` | **`TP`** | Logs OTP/verification `code=code` in `Null` email provider fallback warning. |
+| `saas-starter-kit` | `PW001` / `PW001-JS-LOG-TAINT` | `delete-team.js:395` | **`TP`** | Retained: unmasked `user.email` to stdout. |
+| `saas-starter-kit` | `PW001` / `PW001-JS-LOG-TAINT` | `delete-team.js:401` | **`TP`** | Retained: unmasked `user.email` to stdout. |
+| `umami` | `PW002` / `PW002-JS-STORAGE-TOKEN` | `src/app/login/LoginForm.tsx:28` | **`TP`** | Stores `response.partialToken` in `sessionStorage` (`'umami.partial-token'`). |
+| `umami` | `PW002` / `PW002-JS-STORAGE-TOKEN` | `src/lib/client.ts:9` | **`TP`** | Wrapper `setItem(AUTH_TOKEN, token)` persists auth token to `localStorage`. |
+| `umami` | `PW002` / `PW002-JS-STORAGE-TOKEN` | `src/app/login/two-factor/LoginTwoFactorPage.test.tsx:37` | **`FP`** *(test mock)* | Unit test fixture passing literal `'partial-token'`. |
+| `full-stack-fastapi-template` | `PW002` / `PW002-JS-STORAGE-TOKEN` | `frontend/src/hooks/useAuth.ts:45` | **`TP`** | Stores `response.data.access_token` in `localStorage`. |
+| `full-stack-fastapi-template` | `PW002` / `PW002-JS-STORAGE-TOKEN` | `frontend/tests/login.spec.ts:112` | **`FP`** *(test mock)* | Playwright E2E test storing literal `"invalid_token"`. |
+
+- **`PW001`:** `3 TP / 0 FP` (`3/3 = 100.0%` on this 13-repo corpus).
+- **`PW002`:** `3 TP / 2 FP` (`3/5 = 60.0%` overall; `3/3 = 100.0%` excluding the 2 test-file mock literals).
+- **`PW003`:** `0` hits (`N/A`).
+- **Combined `PW001`–`PW003`:** `6 TP / 2 FP` (`6/8 = 75.0%` overall; `6/6` in production source files). *Caveat: rules were written after observing these gaps on this same corpus — re-measure on a fresh unseen set before claiming general precision; unlabeled recall/F1 remain uncomputed.*
+- **Follow-up tuning note:** Consider tagging/downgrading `PW002-JS-STORAGE-TOKEN` matches inside `*.test.*`, `*.spec.*`, and `**/tests/**` as `low`/`info` (without suppressing real app code).
+
+### 9.3 Important `Checkov --directory` Trade-Off Discovered
+
+1. **`CKV_TF_1` cleanup succeeded:** `16 → 0` (S3) and `2 → 0` (IAM) in `examples/` — `0` remaining `CKV_TF_1` hits.
+2. **Deeper cross-module graph checks unlocked (`+16` unique locations):** S3 gained `6` unique root findings (`CKV2_AWS_6` on `main.tf:77`, `CKV_AWS_53`–`56` on `main.tf:1298`, `CKV2_AWS_65` on `main.tf:1316`), and IAM gained `10` unique module findings (`CKV_AWS_11/12/14/15` on `modules/iam-account/main.tf:15`, `CKV_AWS_355` on `modules/iam-policy/main.tf:5`, `CKV_AWS_111/356` on `policies.tf:1065,1270`, `CKV_AWS_40` on `modules/iam-user/main.tf:79`).
+3. **Caller-expansion duplication side effect (`54 → 532` raw records):** Running Checkov on `--directory <staged_root>` evaluates every local `module.<caller>.*` instantiation across `examples/*`, producing distinct `symbol_context` fingerprints pointing at the same source line (e.g., `main.tf:77` repeated `20×` in S3; `modules/iam-role-for-service-accounts/policies.tf:47` repeated `22×` in IAM). **Recommended follow-up:** deduplicate `PW004` findings by `(check_id, file_path, start_line, end_line)` (collecting caller instance names in metadata) so UI/PR reports stay crisp.
+
+### 9.4 Verification Suite Results
+
+- `uv run --offline ruff check . ../../scripts/eval_fixtures.py`: `All checks passed!`
+- `uv run --offline mypy`: `Success: no issues found in 42 source files`
+- `uv run --offline pytest -v`: **`65 passed in 45.83s`** (`+2` new tests: `test_staged_multidir_runs_single_checkov_invocation_and_filters_example_ckv_tf_1` and `test_pw001_otp_logging_and_pw002_auth_token_storage_gaps_closed`)
+- `uv run --offline python ../../scripts/eval_fixtures.py`: **`13 TP / 0 FP / 0 FN`**, `P=R=F1=1.0`, `exact_line_accuracy=1.0`, `1,426 ms`, `34.28 MiB` RSS (synthetic only).
+
+
 
