@@ -1,0 +1,127 @@
+# PrivWard original rules — PW001: Personal data exposure in application logs.
+# License: Apache-2.0. Legal mappings live strictly in rules/dpdp/ (Phase 2).
+# Note: Static identifier matches indicate *potential* personal data exposure,
+# not legal proof that real personal data is being logged at runtime.
+
+rules:
+  - id: privward.python.pw001.log-pii-taint
+    languages: [python]
+    severity: WARNING
+    mode: taint
+    message: "Potential personal data field flowed into an application log sink."
+    metadata:
+      pw_rule_id: "PW001"
+      pw_sub_rule_id: "PW001-PY-LOG-TAINT"
+      title: "Potential personal data field passed to application logger"
+      category: "privacy"
+      severity: "medium"
+      confidence: "medium"
+      sink_type: "application_log"
+      data_types_hint: ["email", "phone", "aadhaar", "pan", "identity"]
+      verification_status: "unverified_static_match"
+      potential_impact: "Unmasked personal data in logs widens breach blast radius and complicates erasure across retained log stores."
+      suggested_remediation: "Log an opaque internal identifier (e.g., user.id) or pass values through a masking/redaction helper before logging."
+    pattern-sources:
+      - pattern: $OBJ.email
+      - pattern: $OBJ.phone
+      - pattern: $OBJ.mobile
+      - pattern: $OBJ.phone_number
+      - pattern: $OBJ.aadhaar
+      - pattern: $OBJ.aadhaar_number
+      - pattern: $OBJ.pan
+      - pattern: $OBJ.pan_number
+      - pattern: $OBJ.full_name
+      - pattern: $OBJ.dob
+      - pattern: $OBJ.address
+      - pattern: $OBJ["email"]
+      - pattern: $OBJ["phone"]
+      - pattern: $OBJ["mobile"]
+      - pattern: $OBJ["aadhaar"]
+      - pattern: $OBJ["pan"]
+    pattern-sinks:
+      - pattern: logger.debug(...)
+      - pattern: logger.info(...)
+      - pattern: logger.warning(...)
+      - pattern: logger.warn(...)
+      - pattern: logger.error(...)
+      - pattern: logger.critical(...)
+      - pattern: logger.exception(...)
+      - pattern: logging.debug(...)
+      - pattern: logging.info(...)
+      - pattern: logging.warning(...)
+      - pattern: logging.error(...)
+      - pattern: print(...)
+    pattern-sanitizers:
+      - pattern: mask_email(...)
+      - pattern: mask_phone(...)
+      - pattern: mask(...)
+      - pattern: redact(...)
+      - pattern: redact_text(...)
+      - pattern: hash_identifier(...)
+      - pattern: hashlib.sha256(...)
+
+  - id: privward.python.pw001.print-user-object
+    languages: [python]
+    severity: WARNING
+    message: "Direct print of a user or customer object may expose personal data to stdout logs."
+    metadata:
+      pw_rule_id: "PW001"
+      pw_sub_rule_id: "PW001-PY-PRINT-OBJECT"
+      title: "Potential user or customer object written to stdout"
+      category: "privacy"
+      severity: "low"
+      confidence: "low"
+      sink_type: "application_log"
+      data_types_hint: ["customer_object"]
+      verification_status: "unverified_static_match"
+      potential_impact: "Printing full model instances can leak multiple personal fields (email, phone, identifiers) into container stdout logs."
+      suggested_remediation: "Replace print() dumps with structured logging of non-sensitive internal identifiers (e.g., user.id)."
+    patterns:
+      - pattern: print($VAR)
+      - metavariable-regex:
+          metavariable: $VAR
+          regex: "^(user|customer|profile|account|applicant|patient)(_data|_obj|_profile)?$"
+
+  - id: privward.js.pw001.log-pii-taint
+    languages: [javascript, typescript]
+    severity: WARNING
+    mode: taint
+    message: "Potential personal data field flowed into a console or JS logger sink."
+    metadata:
+      pw_rule_id: "PW001"
+      pw_sub_rule_id: "PW001-JS-LOG-TAINT"
+      title: "Potential personal data field passed to JS/TS logger"
+      category: "privacy"
+      severity: "medium"
+      confidence: "medium"
+      sink_type: "application_log"
+      data_types_hint: ["email", "phone", "aadhaar", "pan", "identity"]
+      verification_status: "unverified_static_match"
+      potential_impact: "Unmasked personal data logged in browser consoles or server logs can be captured by observability platforms or end-user tools."
+      suggested_remediation: "Log opaque identifiers (e.g., user.id) or redact/mask fields before calling console or structured loggers."
+    pattern-sources:
+      - pattern: $OBJ.email
+      - pattern: $OBJ.phone
+      - pattern: $OBJ.mobile
+      - pattern: $OBJ.phoneNumber
+      - pattern: $OBJ.aadhaar
+      - pattern: $OBJ.aadhaarNumber
+      - pattern: $OBJ.pan
+      - pattern: $OBJ.panNumber
+      - pattern: $OBJ.fullName
+      - pattern: $OBJ.address
+    pattern-sinks:
+      - pattern: console.log(...)
+      - pattern: console.info(...)
+      - pattern: console.warn(...)
+      - pattern: console.error(...)
+      - pattern: console.debug(...)
+      - pattern: logger.info(...)
+      - pattern: logger.warn(...)
+      - pattern: logger.error(...)
+      - pattern: logger.debug(...)
+    pattern-sanitizers:
+      - pattern: maskEmail(...)
+      - pattern: maskPhone(...)
+      - pattern: mask(...)
+      - pattern: redact(...)

@@ -1,0 +1,140 @@
+"""Unit and integration tests for OpengrepAdapter and PW001-PW003 rules."""
+
+from __future__ import annotations
+
+import json
+import shutil
+from datetime import UTC, datetime
+from pathlib import Path
+from typing import Any
+
+import pytest
+import yaml
+
+from privward.core.discovery import discover_repository
+from privward.findings.models import TechnicalVerificationStatus
+from privward.scanners.sast_adapter import OpengrepAdapter, ScannerExecutionError
+
+REPO_ROOT = Path(__file__).resolve().parents[3]
+FIXTURES_DIR = REPO_ROOT / "fixtures"
+RULES_DIR = REPO_ROOT / "rules" / "semgrep"
+MANIFEST_PATH = FIXTURES_DIR / "expected_findings.yaml"
+
+HAS_OPENGREP = shutil.which("opengrep") is not None
+
+
+def _load_manifest() -> dict[str, Any]:
+    data = yaml.safe_load(MANIFEST_PATH.read_text(encoding="utf-8"))
+    assert isinstance(data, dict)
+    return data
+
+
+def test_missing_binary_raises_typed_error(tmp_path: Path) -> None:
+    (tmp_path / "app.py").write_text("print('hi')\n", encoding="utf-8")
+    discovered = discover_repository(tmp_path)
+    adapter = OpengrepAdapter(executable="definitely-nonexistent-opengrep-bin")
+
+    with pytest.raises(ScannerExecutionError, match="not found"):
+        adapter.scan(
+            repo_root=discovered.root,
+            files=discovered.files,
+            rules_dir=RULES_DIR,
+            scan_id="scan_missing_bin",
+        )
+
+
+def test_parse_output_rejects_out_of_root_path(tmp_path: Path) -> None:
+    repo = tmp_path / "repo"
+    repo.mkdir()
+    outside = tmp_path / "outside.py"
+    outside.write_text("logger.info(user.email)\n", encoding="utf-8")
+
+    payload = {
+        "errors": [],
+        "results": [
+            {
+                "check_id": "privward.python.pw001.log-pii-taint",
+                "path": str(outside),
+                "start": {"line": 1, "col": 1},
+                "end": {"line": 1, "col": 20},
+                "extra": {
+                    "severity": "WARNING",
+                    "message": "PII log",
+                    "lines": "logger.info(user.email)",
+                    "metadata": {"pw_rule_id": "PW001", "pw_sub_rule_id": "PW001-PY-LOG-TAINT"},
+                },
+            }
+        ],
+    }
+
+    adapter = OpengrepAdapter()
+    findings, warnings = adapter._parse_output(
+        raw_json=json.dumps(payload),
+        repo_root=repo.resolve(),
+        scan_id="scan_escape",
+        timestamp=datetime(2026, 12, 29, tzinfo=UTC),
+    )
+    assert findings == []
+    assert any("out-of-root" in w for w in warnings)
+
+
+@pytest.mark.skipif(not HAS_OPENGREP, reason="opengrep binary not installed")
+@pytest.mark.parametrize("suite_name", ["vulnerable-python", "vulnerable-nextjs"])
+def test_vulnerable_fixtures_match_expected_findings(suite_name: str) -> None:
+    manifest = _load_manifest()["suites"][suite_name]
+    target = FIXTURES_DIR / suite_name
+    discovered = discover_repository(target)
+
+    result = OpengrepAdapter().scan(
+        repo_root=discovered.root,
+        files=discovered.files,
+        rules_dir=RULES_DIR,
+        scan_id=f"scan_{suite_name}",
+    )
+
+    assert result.warnings == []
+    actual_pairs = {
+        (f.rule_id, f.location.file_path, f.location.start_line) for f in result.findings
+    }
+    expected_pairs = {
+        (item["rule_id"], item["file"], item["line"]) for item in manifest["expected"]
+    }
+
+    missing = expected_pairs - actual_pairs
+    assert not missing, f"Missed expected findings in {suite_name}: {missing}; got {actual_pairs}"
+
+    for forbidden in manifest.get("must_not_match_lines", []):
+        bad_hits = [
+            f
+            for f in result.findings
+            if f.location.file_path == forbidden["file"]
+            and f.location.start_line in set(forbidden["lines"])
+        ]
+        assert not bad_hits, f"False positives on safe lines in {suite_name}: {bad_hits}"
+
+    for finding in result.findings:
+        if finding.rule_id == "PW003":
+            assert finding.technical_verification_status == (
+                TechnicalVerificationStatus.NEEDS_RUNTIME_CHECK
+            )
+        assert finding.legal_mappings == ()  # Kept strictly separate for Phase 2 catalogue.
+
+
+@pytest.mark.skipif(not HAS_OPENGREP, reason="opengrep binary not installed")
+@pytest.mark.parametrize("suite_name", ["secure-python", "secure-nextjs"])
+def test_secure_fixtures_produce_zero_false_positives(suite_name: str) -> None:
+    target = FIXTURES_DIR / suite_name
+    discovered = discover_repository(target)
+
+    result = OpengrepAdapter().scan(
+        repo_root=discovered.root,
+        files=discovered.files,
+        rules_dir=RULES_DIR,
+        scan_id=f"scan_{suite_name}",
+    )
+
+    assert result.warnings == []
+    assert result.findings == [], (
+        f"Unexpected false positives in {suite_name}: "
+        f"{[(f.rule_id, f.location.start_line, f.evidence.snippet) for f in result.findings]}"
+    )

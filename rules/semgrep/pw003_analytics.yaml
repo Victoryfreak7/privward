@@ -1,0 +1,60 @@
+# PrivWard original rules — PW003: Personal data sent to analytics / telemetry SDKs.
+# License: Apache-2.0. Legal mappings live strictly in rules/dpdp/ (Phase 2).
+# Important: Static matches represent a *suspicious data flow* requiring runtime
+# consent/network verification — NOT a confirmed third-party legal disclosure.
+
+rules:
+  - id: privward.python.pw003.analytics-pii
+    languages: [python]
+    severity: WARNING
+    message: "Potential personal data passed to an analytics or telemetry SDK call."
+    metadata:
+      pw_rule_id: "PW003"
+      pw_sub_rule_id: "PW003-PY-ANALYTICS-PII"
+      title: "Suspicious personal data flow to analytics/telemetry SDK"
+      category: "privacy"
+      severity: "medium"
+      confidence: "low"
+      sink_type: "analytics_sdk"
+      data_types_hint: ["email", "phone", "aadhaar", "pan", "identity"]
+      verification_status: "needs_runtime_check"
+      potential_impact: "Transmitting direct personal identifiers to third-party analytics processors may expand external data sharing beyond what is necessary or disclosed."
+      suggested_remediation: "Send opaque distinct IDs and aggregated/boolean properties (e.g., has_phone=True) instead of raw personal identifiers; verify processor consent and DPAs."
+    patterns:
+      - pattern-either:
+          - pattern: 'posthog.capture($ID, $EVENT, {..., $KEY: $VAL, ...})'
+          - pattern: 'mixpanel.track($ID, $EVENT, {..., $KEY: $VAL, ...})'
+          - pattern: 'analytics.track($ID, $EVENT, {..., $KEY: $VAL, ...})'
+          - pattern: 'amplitude.track($ID, $EVENT, {..., $KEY: $VAL, ...})'
+      - metavariable-regex:
+          metavariable: $KEY
+          regex: '(?i)^["''](email|phone|mobile|phone_number|aadhaar|pan|full_name|name|address|dob)["'']$'
+
+  - id: privward.js.pw003.analytics-pii
+    languages: [javascript, typescript]
+    severity: WARNING
+    message: "Potential personal data passed to a frontend analytics or error-tracking SDK."
+    metadata:
+      pw_rule_id: "PW003"
+      pw_sub_rule_id: "PW003-JS-ANALYTICS-PII"
+      title: "Suspicious personal data flow to analytics/telemetry SDK"
+      category: "privacy"
+      severity: "medium"
+      confidence: "low"
+      sink_type: "analytics_sdk"
+      data_types_hint: ["email", "phone", "aadhaar", "pan", "identity"]
+      verification_status: "needs_runtime_check"
+      potential_impact: "Sending direct personal data into analytics or error-reporting events forwards user attributes to third-party processors outside core product storage."
+      suggested_remediation: "Use opaque internal IDs and non-identifying event attributes; review third-party SDK configuration and declare active processors in .privward.yaml."
+    patterns:
+      - pattern-either:
+          - pattern: 'mixpanel.track($EVENT, {..., $KEY: $VAL, ...})'
+          - pattern: 'posthog.capture($EVENT, {..., $KEY: $VAL, ...})'
+          - pattern: 'analytics.track($EVENT, {..., $KEY: $VAL, ...})'
+          - pattern: 'amplitude.track($EVENT, {..., $KEY: $VAL, ...})'
+          - pattern: 'clevertap.event.push($EVENT, {..., $KEY: $VAL, ...})'
+          - pattern: 'Sentry.setUser({..., $KEY: $VAL, ...})'
+          - pattern: 'sentry.setUser({..., $KEY: $VAL, ...})'
+      - metavariable-regex:
+          metavariable: $KEY
+          regex: '(?i)^(email|phone|mobile|phoneNumber|aadhaar|aadhaarNumber|pan|fullName|address|dob|username)$'

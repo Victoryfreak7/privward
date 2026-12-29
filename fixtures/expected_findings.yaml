@@ -1,0 +1,74 @@
+# Ground-truth manifest for deterministic SAST evaluation (Milestone 1.3+).
+# Expanded in Milestone 1.4 (PW004/PW005) and Phase 2 (PW006 + eval_fixtures.py).
+
+schema_version: "1.0"
+suites:
+  vulnerable-python:
+    expected:
+      - rule_id: "PW001"
+        file: "app/auth.py"
+        line: 41
+        note: "Cross-function intra-file taint: user.phone -> _write_audit_log -> logger.warning"
+      - rule_id: "PW001"
+        file: "app/auth.py"
+        line: 46
+        note: "Intra-function taint: user.email -> email -> logger.info"
+      - rule_id: "PW001"
+        file: "app/auth.py"
+        line: 50
+        note: "f-string logging payload['mobile']"
+      - rule_id: "PW001"
+        file: "app/auth.py"
+        line: 52
+        note: "Direct print(user) object dump"
+      - rule_id: "PW003"
+        file: "app/auth.py"
+        line: 54
+        note: "posthog.capture includes email"
+      - rule_id: "PW003"
+        file: "app/auth.py"
+        line: 60
+        note: "mixpanel.track includes phone"
+    must_not_match_lines:
+      - file: "app/auth.py"
+        lines: [69, 70, 71]
+
+  secure-python:
+    expected: []
+
+  vulnerable-nextjs:
+    expected:
+      - rule_id: "PW002"
+        file: "src/components/ProfilePanel.tsx"
+        line: 21
+        note: "localStorage stores JSON.stringify(user)"
+      - rule_id: "PW002"
+        file: "src/components/ProfilePanel.tsx"
+        line: 22
+        note: "sessionStorage stores customer_email / user.email"
+      - rule_id: "PW002"
+        file: "src/components/ProfilePanel.tsx"
+        line: 23
+        note: "localStorage stores aadhaar_number / user.aadhaar"
+      - rule_id: "PW001"
+        file: "src/components/ProfilePanel.tsx"
+        line: 25
+        note: "console.log logs user.email"
+      - rule_id: "PW003"
+        file: "src/components/ProfilePanel.tsx"
+        line: 27
+        note: "mixpanel.track includes email"
+      - rule_id: "PW003"
+        file: "src/components/ProfilePanel.tsx"
+        line: 28
+        note: "posthog.capture includes phone"
+      - rule_id: "PW003"
+        file: "src/components/ProfilePanel.tsx"
+        line: 29
+        note: "Sentry.setUser includes email"
+    must_not_match_lines:
+      - file: "src/components/ProfilePanel.tsx"
+        lines: [32, 33, 34, 35]
+
+  secure-nextjs:
+    expected: []

@@ -1,0 +1,41 @@
+# PrivWard original rules — PW002: Personal data in browser persistent storage.
+# License: Apache-2.0. Legal mappings live strictly in rules/dpdp/ (Phase 2).
+
+rules:
+  - id: privward.js.pw002.browser-storage-pii
+    languages: [javascript, typescript]
+    severity: WARNING
+    message: "Potential personal data stored in localStorage or sessionStorage."
+    metadata:
+      pw_rule_id: "PW002"
+      pw_sub_rule_id: "PW002-JS-BROWSER-STORAGE"
+      title: "Potential personal data stored in browser storage"
+      category: "privacy"
+      severity: "medium"
+      confidence: "medium"
+      sink_type: "browser_storage"
+      data_types_hint: ["email", "phone", "aadhaar", "pan", "profile"]
+      verification_status: "unverified_static_match"
+      potential_impact: "localStorage and sessionStorage are readable by any JavaScript executing in the origin (including XSS payloads and compromised third-party scripts)."
+      suggested_remediation: "Keep personal data server-side behind authenticated HttpOnly session cookies, or store only non-sensitive UI state and opaque references in browser storage."
+    pattern-either:
+      - patterns:
+          - pattern-either:
+              - pattern: localStorage.setItem($KEY, $VAL)
+              - pattern: sessionStorage.setItem($KEY, $VAL)
+          - metavariable-regex:
+              metavariable: $KEY
+              regex: '(?i)^["''`].*(email|phone|mobile|aadhaar|aadhar|pan|user_profile|customer|full_?name|address|dob|passport).*["''`]$'
+          - pattern-not-regex: '(?i)(email_optin|banner_dismissed|has_email|email_verified)'
+      - patterns:
+          - pattern-either:
+              - pattern: localStorage.setItem($KEY, JSON.stringify($OBJ))
+              - pattern: sessionStorage.setItem($KEY, JSON.stringify($OBJ))
+          - metavariable-regex:
+              metavariable: $OBJ
+              regex: '(?i).*(user|customer|profile|account|applicant|patient|pii).*'
+          - pattern-not: localStorage.setItem("theme", ...)
+          - pattern-not: localStorage.setItem("locale", ...)
+          - pattern-not: localStorage.setItem("sidebar_collapsed", ...)
+          - pattern-not: sessionStorage.setItem("theme", ...)
+          - pattern-not: sessionStorage.setItem("locale", ...)
