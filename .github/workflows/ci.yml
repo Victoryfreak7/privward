@@ -39,7 +39,7 @@ jobs:
         run: uv run --offline mypy
 
       - name: Dependency audit (pip-audit)
-        run: uvx pip-audit --strict --require-hashes=false -r <(uv export --frozen --no-hashes --no-dev --no-emit-project)
+        run: uvx pip-audit --strict -r <(uv export --frozen --no-hashes --no-dev --no-emit-project)
         shell: bash
 
       - name: Unit tests
@@ -58,9 +58,10 @@ jobs:
 
       - name: Install pinned SHA-verified scanner engines
         env:
-          PRIVWARD_BIN_DIR: /usr/local/bin
+          PRIVWARD_BIN_DIR: ${{ runner.temp }}/privward-bin
         run: |
-          sudo env PRIVWARD_BIN_DIR=/usr/local/bin PATH="${PATH}" bash scripts/install_tools.sh
+          bash scripts/install_tools.sh
+          echo "${PRIVWARD_BIN_DIR}" >> "${GITHUB_PATH}"
 
       - name: Sync locked environment
         working-directory: packages/scanner

@@ -79,9 +79,9 @@ tar -xzf "${TMP_DIR}/${GL_ASSET}" -C "${TMP_DIR}" gitleaks
 install -m 755 "${TMP_DIR}/gitleaks" "${INSTALL_DIR}/gitleaks"
 
 echo "Installing Checkov ${CHECKOV_VERSION} via uv tool (Python 3.12)..."
-uv tool install --python 3.12 --force "checkov==${CHECKOV_VERSION}"
+UV_TOOL_BIN_DIR="${INSTALL_DIR}" uv tool install --python 3.12 --force "checkov==${CHECKOV_VERSION}"
 
 echo "Done. Ensure ${INSTALL_DIR} is on PATH."
 "${INSTALL_DIR}/opengrep" --version
 "${INSTALL_DIR}/gitleaks" version
-checkov --version
+"${INSTALL_DIR}/checkov" --version
