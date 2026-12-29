@@ -279,3 +279,93 @@ Following the Section 6.1 recommendations, narrow false-positive reductions were
 
 Targeted regression test added in `packages/scanner/tests/test_sast_adapter.py` (`test_pw001_tuning_suppresses_known_fps_without_weakening_real_leaks`): verifies `len(user.email)`, `len(rewrites)`, `fake.email()`, `bool(user.email)`, `user.email.length`, `faker.internet.email()`, `items.length`, `Boolean(user.email)`, and `typeof user.email` do **not** trigger `PW001`, while `logger.info(user.email)`, `logger.info(user.email.strip())`, `logger.info(f'len={len(rows)} email={user.email}')`, and `console.log('Deleting user:', user.email)` / `console.log('User deleted:', user.email)` **still** trigger.
 
+---
+
+## 8. Out-of-Sample Unseen Corpus Evaluation (`2026-12-29`)
+
+To avoid overfitting to the 8 repos used in Sections 1–7, the tuned rules from commit **`034e34056369aa3998a2af8f0efdec212a4eff0a`** were evaluated untouched on **5 completely unseen public GitHub repositories** (zero overlap with Sections 1–7): **3 richer FastAPI/Next.js apps** (`2,543` files) and **2 canonical AWS Terraform modules** (`204` `.tf` files across `50` directories) for PrivWard's first real-world **`PW004` (Checkov)** evaluation.
+
+Cloned read-only (`git clone --depth 1`) to `/Users/saksham/.gemini/antigravity/brain/9c65b620-2928-4b2d-ba87-24c070742351/scratch/oss_repos_oos/` outside the repo. No scanner code or YAML rules were modified.
+
+### 8.1 Unseen Repository Metadata
+
+| Category | Repository | GitHub URL | Commit SHA (`HEAD`) | Commit Date | Stack |
+|---|---|---|---|---|---|
+| App | `fief` | https://github.com/fief-dev/fief.git | `a77e7fb65fc54d7994740619684a87e85d1293ed` | `2025-04-26T15:07:18+02:00` | FastAPI OAuth/user server (`loguru`, Sentry, PostHog) |
+| App | `taxonomy` | https://github.com/shadcn-ui/taxonomy.git | `298a8557c7128a0d121e7f699dfd729f23b3966d` | `2026-04-20T16:01:37+04:00` | Next.js + Prisma + Stripe app |
+| App | `umami` | https://github.com/umami-software/umami.git | `71b7be542490e6b7b342e4cf6873af592fbc1833` | `2026-12-02T17:22:02-08:00` | Next.js web-analytics platform |
+| IaC | `terraform-aws-s3-bucket` | https://github.com/terraform-aws-modules/terraform-aws-s3-bucket.git | `65413ddedcd584e8e7601bc72792a827ec773c23` | `2026-11-17T13:46:54Z` | AWS S3 Terraform module (`105` `.tf`, `26` dirs) |
+| IaC | `terraform-aws-iam` | https://github.com/terraform-aws-modules/terraform-aws-iam.git | `f8a3d656c0922572bfb6efa4a6e2cc6193c01f4b` | `2026-12-20T08:02:19-06:00` | AWS IAM Terraform module (`99` `.tf`, `24` dirs) |
+
+### 8.2 Scan Performance & Findings by Rule (`2026-12-29`)
+
+| Repository | Files Scanned | Total (ms) | Opengrep (ms) | Checkov (ms) | Gitleaks (ms) | PW001 | PW002 | PW003 | PW004 | PW005 | PW006* | Warnings |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| `fief` | 500 | 1,768 | 1,295 | 0 | 327 | 0 | 0 | 0 | 0 | 1 | 1 | 0 |
+| `taxonomy` | 169 | 516 | 327 | 0 | 84 | 0 | 0 | 0 | 0 | 0 | 1 | 0 |
+| `umami` | 1,874 | 6,624 | 4,173 | 0 | 1,592 | 0 | 0 | 0 | 0 | 1 | 1 | 0 |
+| **Subtotal — Apps (3)** | **2,543** | **8,908** | — | — | — | **0** | **0** | **0** | **0** | **2** | **3** | **0** |
+| `terraform-aws-s3-bucket` | 144 | 149,185 | 0 | 148,962 | 163 | 0 | 0 | 0 | 27 | 1 | 1 | 0 |
+| `terraform-aws-iam` | 138 | 137,812 | 0 | 137,520 | 231 | 0 | 0 | 0 | 27 | 0 | 1 | 0 |
+| **Subtotal — IaC (2)** | **282** | **286,997** | — | — | — | **0** | **0** | **0** | **54** | **1** | **2** | **0** |
+| **Total (5 unseen repos)** | **2,825** | **295,905** | — | — | — | **0** | **0** | **0** | **54** | **3** | **5** | **0** |
+
+*\*`PW006` entries are all `PW006-01` (`info`, `missing: .privward.yaml`) advisories (excluded from code-rule precision).*
+
+Skipped-file summary (`oversized=0`, `unreadable=0`, `symlinks=0`, `limit_reached=false` across all 5 repos): `fief` (`ignored=1`, `binary=0`), `taxonomy` (`ignored=1`, `binary=19`), `umami` (`ignored=1`, `binary=330`), `terraform-aws-s3-bucket` (`ignored=1`, `binary=0`), `terraform-aws-iam` (`ignored=1`, `binary=0`).
+
+### 8.3 Out-of-Sample `PW001`–`PW003` & `PW005` Results
+
+- **`PW001`, `PW002`, `PW003`:** **`0` findings** across all `2,543` files in `fief`, `taxonomy`, and `umami`.
+  - **Measured out-of-sample precision:** **`N/A (0/0)`** — encouraging zero false-positive noise on three production-scale OSS repos (including `fief`'s privacy-safe SHA-256 PostHog telemetry in `fief/services/posthog.py`, which rightly produced zero `PW003` hits), **but** because there were `0` positive hits, this corpus does not bound positive-hit precision out-of-sample.
+  - **Recall / F1:** Cannot be computed on unlabeled OSS repositories.
+- **`PW005` (Gitleaks, `3/3` `evidence.redacted: true`, zero secret literals printed):**
+  - `fief/.github/actions/test/action.yml:53` — `ENCRYPTION_KEY` (CI test action, redacted; liveness not verified).
+  - `umami/docker-compose.test.yml:36` — `TWO_FACTOR_ENCRYPTION_KEY` (test Compose config, redacted; liveness not verified).
+  - `terraform-aws-s3-bucket/main.tf:739` — Gitleaks `generic-api-key` flagged a Terraform `#` comment block (`main.tf:739-740`, both lines start with `#`, `100` chars describing resource chaining) — **clear Gitleaks comment false positive**.
+
+### 8.4 First Real-World `PW004` (Checkov `3.4.20`) Evaluation (`54` Findings)
+
+Severity breakdown across both Terraform modules: **`3 critical`, `2 high`, `47 medium`, `2 low`** (`54` total; `0` warnings).
+
+#### `terraform-aws-s3-bucket` (`27` findings — `6` root, `20` `examples/`, `1` `modules/`)
+
+| Checkov ID | Count | Severity | Location Scope | Notes (True Risk vs. Module/Example Pattern) |
+|---|---:|---|---|---|
+| `CKV_TF_1` | 16 | `medium` | `examples/*` | `59.3%` of S3 findings: unpinned Terraform module source commit hashes in example callers (supply-chain hygiene, not S3 data-exposure config). |
+| `CKV_AWS_145` | 1 | `high` | `main.tf:77` (`aws_s3_bucket.this`) | Reusable-module conditional `count` resource — static Checkov without resolved `tfvars` sees no unconditional KMS encryption attached. |
+| `CKV_AWS_19` | 1 | `high` | `main.tf:77` (`aws_s3_bucket.this`) | Same root conditional `count` pattern for S3 SSE-at-rest encryption. |
+| `CKV_AWS_21` | 1 | `medium` | `main.tf:77` (`aws_s3_bucket.this`) | Same root conditional `count` pattern for versioning. |
+| `CKV_AWS_300` | 1 | `medium` | `main.tf:373` (`aws_s3_bucket_lifecycle_configuration.this[0]`) | Lifecycle rule missing abort-incomplete-multipart-upload period (cost/hygiene, low privacy impact). |
+| `CKV_AWS_27` | 2 | `medium` | `examples/notification/main.tf:211` | Example SQS queues created without SSE configured (intentional minimal example, genuine misconfig if copied verbatim to prod). |
+| `CKV_AWS_394` | 2 | `medium` | `examples/*/main.tf` | `aws_availability_zones` data source without pinned zone identity (reliability hygiene, not privacy). |
+| `CKV2_AWS_5` | 1 | `medium` | `modules/file-system/main.tf:326` | Standalone reusable submodule Security Group appears unattached without caller graph. |
+| `CKV2_AWS_62` | 1 | `low` | `main.tf:77` (`aws_s3_bucket.this`) | Event notifications not unconditionally attached on root module. |
+| `CKV_AWS_144` | 1 | `low` | `main.tf:77` (`aws_s3_bucket.this`) | Cross-region replication not unconditionally enabled (often undesired under data-residency requirements). |
+
+#### `terraform-aws-iam` (`27` findings — `6` `examples/`, `21` `modules/`)
+
+| Checkov ID | Count | Severity | Location Scope | Notes (True Risk vs. Module/Example Pattern) |
+|---|---:|---|---|---|
+| `CKV_AWS_356` | 8 | `medium` | `modules/iam-role-for-service-accounts/policies.tf` | `Resource: "*"` for restrictable actions in reusable EKS IRSA controller policies (some AWS APIs require `*`, others can be scoped; needs per-action review). |
+| `CKV_AWS_111` | 5 | `medium` | `modules/iam-role-for-service-accounts/policies.tf` | Unconstrained write actions in reusable IRSA policies (`gateway_controller`, `fsx_*`, `load_balancer_controller`, `velero`). |
+| `CKV_AWS_355` | 3 | `critical` | `examples/*` | `Resource: "*"` in example IAM policies (e.g., `examples/iam-group/main.tf:75-96` grants `ec2:Describe*` on `*` with description `"Example policy"`). |
+| `CKV_TF_1` | 2 | `medium` | `examples/iam-role-for-service-accounts/main.tf` | Unpinned example module sources (`vpc`, `eks`). |
+| `CKV_AWS_10` / `CKV_AWS_9` | 2 (1+1) | `medium` | `modules/iam-account/main.tf:15` | Variable-driven password-policy module (`min_length >= 14`, `max_age <= 90`) appears failing without caller `tfvars`. |
+| `CKV2_AWS_14` / `CKV2_AWS_21` | 2 (1+1) | `medium` | `modules/iam-group/main.tf:29` | Conditional IAM group membership resource lacks static user attachment in isolated module. |
+| `CKV_AWS_109` | 1 | `medium` | `modules/iam-role-for-service-accounts/policies.tf:47` | Permissions-management/resource-exposure action without constraint in reusable gateway controller policy. |
+| `CKV2_AWS_22` / `CKV_AWS_273` / `CKV_AWS_40` | 3 (1+1+1) | `medium` | `modules/iam-user/main.tf:5,16` | Reusable IAM-user submodule flags console access / non-SSO IAM user / direct policy attachment by design of the module. |
+| `CKV_AWS_394` | 1 | `medium` | `examples/iam-role-for-service-accounts/main.tf:5` | `aws_availability_zones` pinning hygiene. |
+
+**Key `PW004` operational takeaways (no scanner/rule edits applied yet):**
+1. **`CKV_TF_1` accounts for `18 / 54 (33.3%)`** of all `PW004` findings (all inside `examples/`). Consider separating supply-chain pinning checks (`CKV_TF_1`) and AZ/reliability checks (`CKV_AWS_394`) from DPDP data-protection storage/IAM checks.
+2. **Conditional module noise:** Scanning reusable Terraform modules without caller `tfvars` produces expected static noise on `count = ... ? 1 : 0` blocks (`aws_s3_bucket.this`, `aws_iam_account_password_policy.this[0]`, `modules/iam-user`).
+3. **Checkov latency bottleneck:** `CheckovAdapter` currently invokes one `checkov` subprocess per `.tf` parent directory (`26` dirs → `148.96 s`; `24` dirs → `137.52 s`). Consolidating directory scans or supporting `-d` batching with path-allowlist post-filtering would cut multi-module IaC scan time substantially.
+
+### 8.5 New Out-of-Sample Qualitative Coverage Gaps (No Rules Edited)
+
+1. **OTP / verification-code logging (`PW001` gap):** `fief/fief/tasks/email_verification.py:57-61` logs `logger.warning("Email verification requested with NULL email provider", email_verification_id=email_verification_id, code=code)`. Missed because `pw001_logs.yaml` checks PII fields (`email`, `phone`, etc.) rather than sensitive authentication artifacts (`code`, `otp`, `verification_code`).
+2. **Direct auth-token in `sessionStorage` (`PW002` gap, second independent repo):** `umami/src/app/login/LoginForm.tsx:28` executes `sessionStorage.setItem('umami.partial-token', response.partialToken)`. Confirms the same missing `*-token` key rule seen earlier in `full-stack-fastapi-template`.
+3. **Helper-wrapped auth-token in `localStorage` (`PW002` gap):** `umami/src/lib/client.ts:9` calls `setItem(AUTH_TOKEN, token)` which delegates to `umami/src/lib/storage.ts:3` (`(session ? sessionStorage : localStorage).setItem(key, JSON.stringify(data))`). Missed because `pw002_browser_storage.yaml` only matches direct `localStorage`/`sessionStorage` calls with literal string keys, not wrapper helpers or constant keys.
+
+

@@ -78,6 +78,42 @@ jobs:
       - name: Secret self-scan (gitleaks git)
         run: gitleaks git . --no-banner --redact=100 --exit-code 1
 
+  api-quality-and-tests:
+    name: SaaS API Lint, Type Check, Tests & Container Validation
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: apps/api
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.3.1
+
+      - uses: astral-sh/setup-uv@d0cc045d04ccac9d8b7881df0226f9e82c39688e # v6
+        with:
+          python-version: "3.12"
+          enable-cache: true
+
+      - name: Sync locked environment
+        run: uv sync --frozen --dev
+
+      - name: Ruff lint
+        run: uv run --offline ruff check .
+
+      - name: Mypy strict type check
+        run: uv run --offline mypy
+
+      - name: Dependency audit (pip-audit)
+        run: uvx pip-audit --strict -r <(uv export --frozen --no-hashes --no-dev --no-emit-project)
+        shell: bash
+
+      - name: API multi-tenant & security tests
+        run: uv run --offline pytest -v
+
+      - name: Validate Docker Compose & build API image
+        working-directory: .
+        run: |
+          POSTGRES_PASSWORD=ci-placeholder docker compose config --quiet
+          docker build -f apps/api/Dockerfile -t privward-api:ci .
+
   docker-hardened-smoke:
     name: Hardened Docker Image & Action Smoke Test
     runs-on: ubuntu-latest

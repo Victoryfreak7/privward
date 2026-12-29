@@ -5,7 +5,8 @@
 **/.pytest_cache
 **/.mypy_cache
 **/.ruff_cache
-apps
+apps/web
+apps/api/tests
 infrastructure
 docs
 fixtures
