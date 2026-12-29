@@ -13,8 +13,10 @@ from pydantic import BaseModel, ConfigDict, Field
 from privward import __version__
 from privward.core.discovery import discover_repository
 from privward.findings.models import Finding, Severity
+from privward.rules.catalogue import enrich_findings, load_catalogue
 from privward.scanners.checkov_adapter import CheckovAdapter
 from privward.scanners.gitleaks_adapter import GitleaksAdapter
+from privward.scanners.pw006_validator import Pw006Validator
 from privward.scanners.sast_adapter import OpengrepAdapter
 
 SEVERITY_RANK: dict[Severity, int] = {
@@ -56,6 +58,7 @@ class ScanReport(BaseModel):
     target_root: str
     timestamp_utc: datetime
     scanner_version: str
+    catalogue_version: str | None = None
     duration_ms: int = Field(ge=0)
     files_scanned: int = Field(ge=0)
     privacy_config_found: bool = False
@@ -92,21 +95,25 @@ def run_scan(
     target_path: Path,
     *,
     rules_dir: Path | None = None,
+    catalogue_path: Path | None = None,
     sast_adapter: OpengrepAdapter | None = None,
     iac_adapter: CheckovAdapter | None = None,
     secret_adapter: GitleaksAdapter | None = None,
+    config_validator: Pw006Validator | None = None,
 ) -> ScanReport:
-    """Execute full deterministic scan across Opengrep, Checkov, and Gitleaks."""
+    """Execute full deterministic scan across PW001-PW006 and enrich with DPDP rules."""
     start = time.monotonic()
     timestamp = datetime.now(UTC)
     scan_id = f"scan_{timestamp.strftime('%Y%m%d_%H%M%S')}_{uuid.uuid4().hex[:8]}"
 
     discovery = discover_repository(target_path)
     resolved_rules = (rules_dir or default_rules_dir()).resolve(strict=True)
+    catalogue = load_catalogue(catalogue_path)
 
     opengrep = sast_adapter or OpengrepAdapter()
     checkov = iac_adapter or CheckovAdapter()
     gitleaks = secret_adapter or GitleaksAdapter()
+    pw006 = config_validator or Pw006Validator()
 
     results = [
         opengrep.scan(
@@ -123,6 +130,11 @@ def run_scan(
         gitleaks.scan(
             repo_root=discovery.root,
             files=discovery.files,
+            scan_id=scan_id,
+        ),
+        pw006.validate(
+            repo_root=discovery.root,
+            config_path=discovery.privacy_config_path,
             scan_id=scan_id,
         ),
     ]
@@ -144,7 +156,7 @@ def run_scan(
         for finding in res.findings:
             findings_by_fp.setdefault(finding.fingerprint, finding)
 
-    ordered_findings = tuple(
+    raw_ordered = tuple(
         sorted(
             findings_by_fp.values(),
             key=lambda f: (
@@ -155,6 +167,7 @@ def run_scan(
             ),
         )
     )
+    ordered_findings = enrich_findings(raw_ordered, catalogue)
 
     sev_counts = Counter(f.severity.value for f in ordered_findings)
     rule_counts = Counter(f.rule_id for f in ordered_findings)
@@ -165,6 +178,7 @@ def run_scan(
         target_root=str(discovery.root),
         timestamp_utc=timestamp,
         scanner_version=__version__,
+        catalogue_version=catalogue.catalogue_version,
         duration_ms=total_ms,
         files_scanned=len(discovery.files),
         privacy_config_found=discovery.privacy_config_path is not None,

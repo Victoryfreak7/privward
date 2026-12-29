@@ -1,0 +1,16 @@
+.git
+.github
+**/__pycache__
+**/.venv
+**/.pytest_cache
+**/.mypy_cache
+**/.ruff_cache
+apps
+infrastructure
+docs
+fixtures
+tests
+.env
+.env.*
+*.sarif
+privward-report.*

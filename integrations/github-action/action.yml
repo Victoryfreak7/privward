@@ -1,0 +1,48 @@
+name: "PrivWard Privacy & Security Scan"
+description: "Scans code, Terraform/AWS IaC, secrets, and .privward.yaml with versioned DPDP engineering references."
+author: "PrivWard"
+
+branding:
+  icon: "shield"
+  color: "blue"
+
+inputs:
+  path:
+    description: "Repository-relative directory to scan."
+    required: false
+    default: "."
+  fail-on:
+    description: "Severity threshold to fail the check (critical, high, medium, low, info). Empty = report only."
+    required: false
+    default: ""
+  sarif-output:
+    description: "Path (relative to workspace) to write SARIF 2.1.0 report."
+    required: false
+    default: "privward-results.sarif"
+  markdown-output:
+    description: "Path (relative to workspace) to write Markdown report."
+    required: false
+    default: "privward-summary.md"
+  write-step-summary:
+    description: "Append the Markdown summary to GITHUB_STEP_SUMMARY when available."
+    required: false
+    default: "true"
+
+outputs:
+  sarif-file:
+    description: "Generated SARIF 2.1.0 report path."
+  markdown-file:
+    description: "Generated Markdown summary path."
+  exit-code:
+    description: "Exit code returned by privward scan (0 clean, 1 threshold exceeded, 2 error)."
+
+runs:
+  using: "docker"
+  image: "../../Dockerfile"
+  entrypoint: "/usr/local/bin/privward-action-entrypoint"
+  env:
+    INPUT_PATH: ${{ inputs.path }}
+    INPUT_FAIL_ON: ${{ inputs.fail-on }}
+    INPUT_SARIF_OUTPUT: ${{ inputs.sarif-output }}
+    INPUT_MARKDOWN_OUTPUT: ${{ inputs.markdown-output }}
+    INPUT_WRITE_STEP_SUMMARY: ${{ inputs.write-step-summary }}

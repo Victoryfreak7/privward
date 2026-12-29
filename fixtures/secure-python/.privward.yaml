@@ -1,0 +1,46 @@
+schema_version: "1.0"
+
+application:
+  name: "privward-secure-python-fixture"
+  owner_team: "security-engineering"
+  privacy_contact_email: "privacy@example.com"
+  processes_personal_data: true
+  entity_classification:
+    role: "data_fiduciary"
+    third_schedule_category: "none"
+    significant_data_fiduciary: false
+  jurisdictions:
+    - "IN"
+
+data_categories:
+  - id: "customer_contact"
+    description: "Synthetic contact fields for reference fixture"
+    personal_data_types: ["email", "phone_in"]
+    sensitivity_hint: "standard"
+    purpose: "Reference account authentication"
+    lawful_basis_note: "consent"
+    components:
+      - "app/auth.py"
+    storage_locations:
+      - id: "main_db"
+        type: "postgres"
+        region: "ap-south-1"
+        encrypted_at_rest: true
+        personal_data: true
+    retention_policy:
+      period_days: 365
+      basis_note: "Reference 1-year baseline (legal review required in real apps)"
+      automated_cleanup: true
+    deletion_mechanism:
+      type: "api_endpoint"
+      reference: "DELETE /api/v1/account"
+      cascades_to_processors: "yes"
+    business_owner: "owner@example.com"
+
+third_party_processors:
+  - name: "posthog"
+    category: "analytics"
+    sdk_packages: ["posthog"]
+    data_categories_shared: []
+    dpa_signed: "yes"
+    region: "eu"

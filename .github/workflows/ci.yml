@@ -1,0 +1,126 @@
+# PrivWard CI/CD Workflow (Phase 3)
+# Security notes (Threat Model T10/T11):
+# - Uses `pull_request` (never `pull_request_target`) on untrusted PR code.
+# - Default least-privilege permissions (`contents: read`).
+# - All third-party GitHub Actions pinned by full 40-char commit SHA.
+
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  quality-and-unit:
+    name: Lint, Type Check & Unit Tests
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: packages/scanner
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.3.1
+
+      - uses: astral-sh/setup-uv@d0cc045d04ccac9d8b7881df0226f9e82c39688e # v6
+        with:
+          python-version: "3.12"
+          enable-cache: true
+
+      - name: Sync locked environment
+        run: uv sync --frozen --dev
+
+      - name: Ruff lint
+        run: uv run --offline ruff check . ../../scripts/eval_fixtures.py
+
+      - name: Mypy strict type check
+        run: uv run --offline mypy
+
+      - name: Dependency audit (pip-audit)
+        run: uvx pip-audit --strict --require-hashes=false -r <(uv export --frozen --no-hashes --no-dev --no-emit-project)
+        shell: bash
+
+      - name: Unit tests
+        run: uv run --offline pytest -v
+
+  integration-and-eval:
+    name: Full Scanner Integration & Eval Harness
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.3.1
+
+      - uses: astral-sh/setup-uv@d0cc045d04ccac9d8b7881df0226f9e82c39688e # v6
+        with:
+          python-version: "3.12"
+          enable-cache: true
+
+      - name: Install pinned SHA-verified scanner engines
+        env:
+          PRIVWARD_BIN_DIR: /usr/local/bin
+        run: |
+          sudo env PRIVWARD_BIN_DIR=/usr/local/bin PATH="${PATH}" bash scripts/install_tools.sh
+
+      - name: Sync locked environment
+        working-directory: packages/scanner
+        run: uv sync --frozen --dev
+
+      - name: Full integration test suite (Opengrep + Checkov + Gitleaks + DPDP + SARIF)
+        working-directory: packages/scanner
+        run: uv run --offline pytest -v
+
+      - name: Fixture Precision/Recall/F1 evaluation
+        working-directory: packages/scanner
+        run: uv run --offline python ../../scripts/eval_fixtures.py
+
+      - name: Secret self-scan (gitleaks git)
+        run: gitleaks git . --no-banner --redact=100 --exit-code 1
+
+  docker-hardened-smoke:
+    name: Hardened Docker Image & Action Smoke Test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.3.1
+
+      - name: Build PrivWard Docker image
+        run: docker build -t privward:ci .
+
+      - name: Verify non-root hardened scan fails on vulnerable-python
+        run: |
+          set +e
+          docker run --rm \
+            --network=none \
+            --read-only \
+            --tmpfs /tmp:size=256m \
+            --cap-drop=ALL \
+            --security-opt=no-new-privileges \
+            -v "${PWD}/fixtures/vulnerable-python:/workspace:ro" \
+            -v "${PWD}/rules:/opt/privward/rules:ro" \
+            privward:ci scan /workspace \
+              --rules-dir /opt/privward/rules/semgrep \
+              --catalogue /opt/privward/rules/dpdp/v2026.12/catalogue.yaml \
+              --format sarif \
+              --fail-on medium > /tmp/vuln.sarif
+          CODE=$?
+          set -e
+          echo "vulnerable-python exit code: ${CODE}"
+          test "${CODE}" -eq 1
+          python3 -c 'import json; d=json.load(open("/tmp/vuln.sarif")); assert d["version"]=="2.1.0"; assert len(d["runs"][0]["results"])>=6'
+
+      - name: Verify non-root hardened scan passes on secure-python
+        run: |
+          docker run --rm \
+            --network=none \
+            --read-only \
+            --tmpfs /tmp:size=256m \
+            --cap-drop=ALL \
+            --security-opt=no-new-privileges \
+            -v "${PWD}/fixtures/secure-python:/workspace:ro" \
+            -v "${PWD}/rules:/opt/privward/rules:ro" \
+            privward:ci scan /workspace \
+              --rules-dir /opt/privward/rules/semgrep \
+              --catalogue /opt/privward/rules/dpdp/v2026.12/catalogue.yaml \
+              --format json \
+              --fail-on low > /tmp/sec.json
+          python3 -c 'import json; d=json.load(open("/tmp/sec.json")); assert len(d["findings"])==0'

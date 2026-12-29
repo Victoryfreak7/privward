@@ -1,0 +1,435 @@
+# PrivWard versioned DPDP engineering rule catalogue (v2026.12.1).
+# License: Apache-2.0.
+# LEGAL DISCLAIMER: Engineering review references only — NOT legal advice or
+# compliance certification. Qualified Indian counsel review is pending
+# (last_legal_review_date: null on all entries).
+
+schema_version: "1.0"
+catalogue_version: "2026.12.1"
+last_updated: "2026-12-29"
+
+entries:
+  - dpdp_rule_id: "DPDP-S8-GEN"
+    rule_ids: ["PW006"]
+    sub_rule_prefixes: ["PW006-01", "PW006-02", "PW006-03"]
+    rule_name: "General Data Fiduciary Responsibility & Accountability"
+    description: >
+      Tracks repository-level documentation of personal data categories,
+      purposes, storage locations, processors, and accountable owners.
+    technical_condition: >
+      Missing, unparseable, or empty .privward.yaml inventory manifest
+      when processes_personal_data is not explicitly set to false.
+    applicable_languages: ["yaml", "config"]
+    severity: "info"
+    confidence: "high"
+    dpdp_act_section: "Section 8 (general)"
+    dpdp_rule: null
+    official_gazette_reference: "DPDP Act, 2023 (No. 22 of 2023), s.8(1)-(3); Commencement: G.S.R. 843(E)"
+    official_url: "https://www.indiacode.nic.in/handle/123456789/19875"
+    commencement_status: "enacted_not_yet_commenced"
+    effective_date: "2027-05-13"
+    applicability_status: "potentially_applicable"
+    applicability_conditions: >
+      Applies to Data Fiduciaries processing digital personal data within scope
+      of Section 3 (excluding Section 17 exemptions). Missing config metadata in
+      Git does NOT prove legal non-compliance.
+    legal_certainty_level: "requires_legal_interpretation"
+    remediation_guidance: >
+      Maintain a version-controlled .privward.yaml declaring data categories,
+      processing purposes, storage locations, processors, retention, deletion
+      mechanisms, and business owners (or set processes_personal_data: false).
+    last_legal_review_date: null
+    rule_version: "1.0.0"
+    penalty_context_note: "Residual penalty up to INR 50 crore under Schedule for general non-compliance. Missing manifest alone does not prove a breach."
+    historical_versions: []
+
+  - dpdp_rule_id: "DPDP-S8-4"
+    rule_ids: ["PW004", "PW006"]
+    sub_rule_prefixes: []
+    rule_name: "Technical and Organisational Measures"
+    description: >
+      Encourages documented, verifiable technical and organisational measures
+      supporting effective observance of obligations across code and IaC.
+    technical_condition: >
+      Fallback mapping for Terraform IaC misconfigurations and incomplete
+      engineering privacy-inventory declarations.
+    applicable_languages: ["terraform", "yaml"]
+    severity: "medium"
+    confidence: "high"
+    dpdp_act_section: "Section 8(4)"
+    dpdp_rule: "Rule 6(1)(g)"
+    official_gazette_reference: "DPDP Act, 2023, s.8(4); DPDP Rules, 2025 (G.S.R. 846(E)), Rule 6(1)(g); Commencement: G.S.R. 843(E)"
+    official_url: "https://www.meity.gov.in/data-protection-framework"
+    commencement_status: "enacted_not_yet_commenced"
+    effective_date: "2027-05-13"
+    applicability_status: "potentially_applicable"
+    applicability_conditions: >
+      Applies where the resource or repository handles digital personal data
+      subject to the DPDP Act, 2023.
+    legal_certainty_level: "engineering_mapping"
+    remediation_guidance: >
+      Harden flagged infrastructure resources and keep .privward.yaml aligned
+      with deployed storage and processor configurations.
+    last_legal_review_date: null
+    rule_version: "1.0.0"
+    penalty_context_note: "Supports Rule 6 reasonable-safeguard governance; verify scope with counsel."
+    historical_versions: []
+
+  - dpdp_rule_id: "DPDP-R6-1A"
+    rule_ids: ["PW001", "PW002", "PW004"]
+    sub_rule_prefixes: ["PW004-TF-CKV_AWS_19", "PW004-TF-CKV_AWS_145"]
+    rule_name: "Data Security Safeguards — Encryption, Masking, Obfuscation, or Tokenization"
+    description: >
+      References baseline cryptographic and masking controls to protect
+      personal data in logs, client-side storage, and cloud datastores.
+    technical_condition: >
+      Static detection of PII-like expressions flowing into logs (PW001) or
+      browser storage (PW002), or storage Terraform lacking encryption (PW004).
+    applicable_languages: ["python", "javascript", "typescript", "terraform"]
+    severity: "medium"
+    confidence: "medium"
+    dpdp_act_section: "Section 8(5)"
+    dpdp_rule: "Rule 6(1)(a)"
+    official_gazette_reference: "DPDP Act, 2023, s.8(5); DPDP Rules, 2025 (G.S.R. 846(E)), Rule 6(1)(a); Commencement: G.S.R. 843(E)"
+    official_url: "https://www.meity.gov.in/data-protection-framework"
+    commencement_status: "enacted_not_yet_commenced"
+    effective_date: "2027-05-13"
+    applicability_status: "potentially_applicable"
+    applicability_conditions: >
+      Applies where flagged fields, browser keys, or cloud buckets actually
+      carry personal data. Variable names alone do not prove personal data.
+    legal_certainty_level: "requires_legal_interpretation"
+    remediation_guidance: >
+      Encrypt stored data at rest (e.g., AWS KMS), avoid storing personal data
+      in browser storage, and mask/redact or substitute opaque IDs in logs.
+    last_legal_review_date: null
+    rule_version: "1.0.0"
+    penalty_context_note: "Failure to take reasonable security safeguards to prevent a personal data breach carries up to INR 250 crore under the Schedule (s.33)."
+    historical_versions: []
+
+  - dpdp_rule_id: "DPDP-R6-1B"
+    rule_ids: ["PW004"]
+    sub_rule_prefixes:
+      - "PW004-TF-CKV_AWS_20"
+      - "PW004-TF-CKV_AWS_53"
+      - "PW004-TF-CKV_AWS_54"
+      - "PW004-TF-CKV_AWS_55"
+      - "PW004-TF-CKV_AWS_56"
+      - "PW004-TF-CKV_AWS_57"
+      - "PW004-TF-CKV_AWS_62"
+      - "PW004-TF-CKV_AWS_63"
+      - "PW004-TF-CKV_AWS_288"
+      - "PW004-TF-CKV_AWS_289"
+      - "PW004-TF-CKV_AWS_290"
+      - "PW004-TF-CKV_AWS_355"
+      - "PW004-TF-CKV2_AWS_6"
+    rule_name: "Access Control for Computer Resources Holding Personal Data"
+    description: >
+      Flags public-access gaps on cloud storage and overly permissive wildcard
+      IAM policies that weaken least-privilege access control.
+    technical_condition: >
+      Checkov S3 public-access-block/ACL or IAM wildcard action/resource failure.
+    applicable_languages: ["terraform"]
+    severity: "high"
+    confidence: "high"
+    dpdp_act_section: "Section 8(5)"
+    dpdp_rule: "Rule 6(1)(b)"
+    official_gazette_reference: "DPDP Act, 2023, s.8(5); DPDP Rules, 2025 (G.S.R. 846(E)), Rule 6(1)(b); Commencement: G.S.R. 843(E)"
+    official_url: "https://www.meity.gov.in/data-protection-framework"
+    commencement_status: "enacted_not_yet_commenced"
+    effective_date: "2027-05-13"
+    applicability_status: "potentially_applicable"
+    applicability_conditions: >
+      Intentionally public static-asset buckets containing zero personal data
+      may be waived after review.
+    legal_certainty_level: "engineering_mapping"
+    remediation_guidance: >
+      Attach aws_s3_bucket_public_access_block with all four flags true and
+      replace wildcard IAM actions/resources with least-privilege ARNs.
+    last_legal_review_date: null
+    rule_version: "1.0.0"
+    penalty_context_note: "Up to INR 250 crore under Schedule (s.33) if failure leads to a personal data breach."
+    historical_versions: []
+
+  - dpdp_rule_id: "DPDP-R6-1C"
+    rule_ids: ["PW004"]
+    sub_rule_prefixes: ["PW004-TF-CKV_AWS_18"]
+    rule_name: "Visibility via Access Logs, Monitoring, and Review"
+    description: >
+      Checks whether cloud storage resources enable access logging to support
+      detection, investigation, and remediation of unauthorized access.
+    technical_condition: >
+      Checkov CKV_AWS_18 (missing S3 bucket access logging).
+    applicable_languages: ["terraform"]
+    severity: "medium"
+    confidence: "high"
+    dpdp_act_section: "Section 8(5)"
+    dpdp_rule: "Rule 6(1)(c)"
+    official_gazette_reference: "DPDP Act, 2023, s.8(5); DPDP Rules, 2025 (G.S.R. 846(E)), Rule 6(1)(c); Commencement: G.S.R. 843(E)"
+    official_url: "https://www.meity.gov.in/data-protection-framework"
+    commencement_status: "enacted_not_yet_commenced"
+    effective_date: "2027-05-13"
+    applicability_status: "potentially_applicable"
+    applicability_conditions: >
+      Confirm whether equivalent visibility is already captured via CloudTrail
+      S3 data events before waiving bucket server-access logging.
+    legal_certainty_level: "engineering_mapping"
+    remediation_guidance: >
+      Enable S3 server access logging (or CloudTrail data events) into a
+      restricted, encrypted audit bucket with lifecycle retention.
+    last_legal_review_date: null
+    rule_version: "1.0.0"
+    penalty_context_note: "Part of reasonable security safeguards under Section 8(5) / Rule 6."
+    historical_versions: []
+
+  - dpdp_rule_id: "DPDP-R6-1D"
+    rule_ids: ["PW004"]
+    sub_rule_prefixes: ["PW004-TF-CKV_AWS_21", "PW004-TF-CKV_AWS_144"]
+    rule_name: "Continued Processing and Data Backups"
+    description: >
+      Encourages versioning and resilience measures so processing can continue
+      if confidentiality, integrity, or availability is compromised.
+    technical_condition: >
+      Checkov S3 versioning (CKV_AWS_21) or replication (CKV_AWS_144) check.
+    applicable_languages: ["terraform"]
+    severity: "low"
+    confidence: "medium"
+    dpdp_act_section: "Section 8(5)"
+    dpdp_rule: "Rule 6(1)(d)"
+    official_gazette_reference: "DPDP Act, 2023, s.8(5); DPDP Rules, 2025 (G.S.R. 846(E)), Rule 6(1)(d); Commencement: G.S.R. 843(E)"
+    official_url: "https://www.meity.gov.in/data-protection-framework"
+    commencement_status: "enacted_not_yet_commenced"
+    effective_date: "2027-05-13"
+    applicability_status: "potentially_applicable"
+    applicability_conditions: >
+      Rule 6(1)(d) does not mandate AWS cross-region replication specifically;
+      evaluate alternative backup controls before treating CKV_AWS_144 as required.
+    legal_certainty_level: "requires_legal_interpretation"
+    remediation_guidance: >
+      Enable bucket versioning and document backup/restore procedures for
+      buckets holding personal data.
+    last_legal_review_date: null
+    rule_version: "1.0.0"
+    penalty_context_note: "Advisory mapping; verify backup SLA needs with security & counsel."
+    historical_versions: []
+
+  - dpdp_rule_id: "DPDP-R6-1E"
+    rule_ids: ["PW001", "PW006"]
+    sub_rule_prefixes: ["PW006-04"]
+    rule_name: "One-Year Retention of Relevant Logs and Personal Data"
+    description: >
+      Highlights the 1-year log retention requirement under Rule 6(1)(e) and
+      its tension with logging raw unmasked personal data (PW001).
+    technical_condition: >
+      PII-like fields flowing into logs (PW001) or missing retention_policy in
+      .privward.yaml (PW006-04).
+    applicable_languages: ["python", "javascript", "typescript", "yaml"]
+    severity: "low"
+    confidence: "medium"
+    dpdp_act_section: "Section 8(5)"
+    dpdp_rule: "Rule 6(1)(e)"
+    official_gazette_reference: "DPDP Act, 2023, s.8(5); DPDP Rules, 2025 (G.S.R. 846(E)), Rule 6(1)(e); Commencement: G.S.R. 843(E)"
+    official_url: "https://www.meity.gov.in/data-protection-framework"
+    commencement_status: "enacted_not_yet_commenced"
+    effective_date: "2027-05-13"
+    applicability_status: "potentially_applicable"
+    applicability_conditions: >
+      Requires retaining relevant logs and personal data for one year unless
+      other law requires otherwise; counsel should harmonize with erasure duties.
+    legal_certainty_level: "direct_statutory_text"
+    remediation_guidance: >
+      Avoid writing raw personal data into app logs and declare explicit
+      retention_policy periods in .privward.yaml (default >= 365 days for logs).
+    last_legal_review_date: null
+    rule_version: "1.0.0"
+    penalty_context_note: "Technical check is indirect; legal interpretation required for log contents."
+    historical_versions: []
+
+  - dpdp_rule_id: "DPDP-R6-1F"
+    rule_ids: ["PW003", "PW006"]
+    sub_rule_prefixes: ["PW006-05"]
+    rule_name: "Data Processor Contractual Security Safeguards"
+    description: >
+      Flags suspicious third-party SDK data flows and undeclared/unsigned DPA
+      status for third-party processors receiving personal data.
+    technical_condition: >
+      Analytics/telemetry SDK calls carrying PII-like keys (PW003) or
+      third_party_processors entries with dpa_signed != 'yes' (PW006-05).
+    applicable_languages: ["python", "javascript", "typescript", "yaml"]
+    severity: "medium"
+    confidence: "low"
+    dpdp_act_section: "Section 8(5)"
+    dpdp_rule: "Rule 6(1)(f)"
+    official_gazette_reference: "DPDP Act, 2023, s.8(5); DPDP Rules, 2025 (G.S.R. 846(E)), Rule 6(1)(f); Commencement: G.S.R. 843(E)"
+    official_url: "https://www.meity.gov.in/data-protection-framework"
+    commencement_status: "enacted_not_yet_commenced"
+    effective_date: "2027-05-13"
+    applicability_status: "potentially_applicable"
+    applicability_conditions: >
+      Static analysis cannot inspect signed contracts or runtime consent banners;
+      PW003 hits require runtime verification and legal confirmation.
+    legal_certainty_level: "requires_legal_interpretation"
+    remediation_guidance: >
+      Minimize personal data sent to external SDKs, confirm active consent basis,
+      and record DPA verification status for each processor in .privward.yaml.
+    last_legal_review_date: null
+    rule_version: "1.0.0"
+    penalty_context_note: "Advisory engineering cue; confirm processor contract terms with counsel."
+    historical_versions: []
+
+  - dpdp_rule_id: "DPDP-R7"
+    rule_ids: []
+    sub_rule_prefixes: []
+    rule_name: "Personal Data Breach Intimation (Without Delay / 72 Hours)"
+    description: >
+      Reference entry documenting breach notification obligations to affected
+      Data Principals and the Data Protection Board of India.
+    technical_condition: >
+      Not directly verifiable via static source-code analysis in MVP.
+      Included in catalogue for completeness and future incident-readiness checks.
+    applicable_languages: []
+    severity: "info"
+    confidence: "high"
+    dpdp_act_section: "Section 8(6)"
+    dpdp_rule: "Rule 7(1)-(2)"
+    official_gazette_reference: "DPDP Act, 2023, s.8(6); DPDP Rules, 2025 (G.S.R. 846(E)), Rule 7; Commencement: G.S.R. 843(E)"
+    official_url: "https://www.meity.gov.in/data-protection-framework"
+    commencement_status: "enacted_not_yet_commenced"
+    effective_date: "2027-05-13"
+    applicability_status: "needs_manual_review"
+    applicability_conditions: >
+      Triggered upon awareness of a personal data breach; requires operational
+      runbooks outside static code scanning.
+    legal_certainty_level: "direct_statutory_text"
+    remediation_guidance: >
+      Maintain incident-response playbooks supporting immediate notice and a
+      detailed DPBI update within 72 hours (also evaluate CERT-In rules with counsel).
+    last_legal_review_date: null
+    rule_version: "1.0.0"
+    penalty_context_note: "Failure to notify breaches carries up to INR 200 crore under Schedule (s.33)."
+    historical_versions: []
+
+  - dpdp_rule_id: "DPDP-R8-12"
+    rule_ids: ["PW006"]
+    sub_rule_prefixes: ["PW006-04"]
+    rule_name: "Erasure When Specified Purpose Is No Longer Served (Third Schedule)"
+    description: >
+      Encourages explicit retention and deletion definitions for data categories,
+      noting Third Schedule inactivity timelines and 48-hour prior notice.
+    technical_condition: >
+      Missing retention_policy or deletion_mechanism inside .privward.yaml.
+    applicable_languages: ["yaml"]
+    severity: "low"
+    confidence: "medium"
+    dpdp_act_section: "Section 8(7)"
+    dpdp_rule: "Rule 8(1)-(2) & Third Schedule"
+    official_gazette_reference: "DPDP Act, 2023, s.8(7); DPDP Rules, 2025 (G.S.R. 846(E)), Rule 8(1)-(2) & Third Schedule"
+    official_url: "https://www.meity.gov.in/data-protection-framework"
+    commencement_status: "enacted_not_yet_commenced"
+    effective_date: "2027-05-13"
+    applicability_status: "conditional_third_schedule"
+    applicability_conditions: >
+      Rule 8(1)-(2) fixed 3-year inactivity + 48-hour notice applies to large
+      Third Schedule classes (e-commerce >=2 Cr, online gaming >=50 L, social
+      media >=2 Cr users in India). Section 8(7) general erasure applies broadly.
+    legal_certainty_level: "requires_legal_interpretation"
+    remediation_guidance: >
+      Declare retention periods and deletion mechanisms (including cascade to
+      processors) in .privward.yaml and verify Third Schedule applicability.
+    last_legal_review_date: null
+    rule_version: "1.0.0"
+    penalty_context_note: "Conditional statutory threshold — verify entity classification with counsel."
+    historical_versions: []
+
+  - dpdp_rule_id: "DPDP-R8-3"
+    rule_ids: ["PW006"]
+    sub_rule_prefixes: ["PW006-04"]
+    rule_name: "Minimum One-Year Processing/Traffic Log Retention (Seventh Schedule)"
+    description: >
+      Notes minimum 1-year retention of personal data, associated traffic data,
+      and processing logs for Seventh Schedule purposes prior to erasure.
+    technical_condition: >
+      Missing retention_policy metadata in .privward.yaml (PW006-04).
+    applicable_languages: ["yaml"]
+    severity: "info"
+    confidence: "medium"
+    dpdp_act_section: "Section 8(7)"
+    dpdp_rule: "Rule 8(3) & Seventh Schedule"
+    official_gazette_reference: "DPDP Rules, 2025 (G.S.R. 846(E)), Rule 8(3) & Seventh Schedule"
+    official_url: "https://www.meity.gov.in/data-protection-framework"
+    commencement_status: "enacted_not_yet_commenced"
+    effective_date: "2027-05-13"
+    applicability_status: "potentially_applicable"
+    applicability_conditions: >
+      Harmonize mandatory 1-year retention with erasure workflows once the
+      specified purpose ends. Verify scope for B2B SaaS with counsel.
+    legal_certainty_level: "direct_statutory_text"
+    remediation_guidance: >
+      Document legal/audit retention minimums explicitly inside retention_policy
+      so automated deletion jobs do not prematurely purge required logs.
+    last_legal_review_date: null
+    rule_version: "1.0.0"
+    penalty_context_note: "Advisory governance check; no automated runtime enforcement verification."
+    historical_versions: []
+
+  - dpdp_rule_id: "DPDP-S12"
+    rule_ids: ["PW006"]
+    sub_rule_prefixes: ["PW006-04"]
+    rule_name: "Data Principal Right to Correction and Erasure"
+    description: >
+      Prompts teams to document deletion mechanisms supporting user correction,
+      completion, updating, and erasure requests.
+    technical_condition: >
+      Missing deletion_mechanism in .privward.yaml data_categories (PW006-04).
+    applicable_languages: ["yaml"]
+    severity: "low"
+    confidence: "medium"
+    dpdp_act_section: "Section 12(1)-(3)"
+    dpdp_rule: "Pending primary PDF clause verification"
+    official_gazette_reference: "DPDP Act, 2023 (No. 22 of 2023), s.12; Commencement: G.S.R. 843(E)"
+    official_url: "https://www.indiacode.nic.in/handle/123456789/19875"
+    commencement_status: "enacted_not_yet_commenced"
+    effective_date: "2027-05-13"
+    applicability_status: "potentially_applicable"
+    applicability_conditions: >
+      Exact companion Rule clause number in G.S.R. 846(E) must be verified
+      against the primary Gazette PDF before commercial launch.
+    legal_certainty_level: "requires_legal_interpretation"
+    remediation_guidance: >
+      Document an API endpoint, admin workflow, or ticket process for correction
+      and erasure requests (and note processor cascade status).
+    last_legal_review_date: null
+    rule_version: "1.0.0"
+    penalty_context_note: "Absence of a documented endpoint in Git does not prove inability to honor s.12 requests."
+    historical_versions: []
+
+  - dpdp_rule_id: "SEC-GEN-SECRET"
+    rule_ids: ["PW005"]
+    sub_rule_prefixes: []
+    rule_name: "General Security Finding — Exposed Credentials & Secrets"
+    description: >
+      Hardcoded credentials represent a general security weakness; they are
+      NOT automatically classified as DPDP violations without human triage.
+    technical_condition: >
+      Gitleaks pattern/entropy secret match inside repository files.
+    applicable_languages: ["python", "javascript", "typescript", "terraform", "yaml", "json", "other"]
+    severity: "critical"
+    confidence: "high"
+    dpdp_act_section: null
+    dpdp_rule: null
+    official_gazette_reference: "Not DPDP-specific (general software security hygiene; triage if credential accesses personal data under s.8(5))"
+    official_url: null
+    commencement_status: "not_applicable"
+    effective_date: null
+    applicability_status: "not_dpdp_specific"
+    applicability_conditions: >
+      Evaluate DPDP relevance only if the exposed credential grants access to
+      personal-data datastores or processors.
+    legal_certainty_level: "not_applicable"
+    remediation_guidance: >
+      Rotate/revoke the credential, purge it from Git history, and inject via
+      environment variables or a secrets manager.
+    last_legal_review_date: null
+    rule_version: "1.0.0"
+    penalty_context_note: null
+    historical_versions: []
