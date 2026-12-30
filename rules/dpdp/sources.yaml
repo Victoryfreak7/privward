@@ -1,12 +1,7 @@
 # Official Government Sources Ledger for PrivWard DPDP Catalogue
-# Action before commercial release: download each primary Gazette PDF manually
-# in a JS-capable browser from egazette.gov.in / meity.gov.in / indiacode.gov.in,
-# verify clauses verbatim, and fill pdf_sha256.
-#
-# Automated fetch verification attempted on 2026-12-29 (plain HTTP, no JS/browser,
-# no CAPTCHA/bot bypass): all listed official portals returned JS-rendered SPA HTML
-# shells or interactive homepages instead of direct PDFs. Therefore pdf_sha256 remains
-# null on every entry — zero checksums fabricated.
+# Primary PDFs downloaded directly from meity.gov.in on 2026-12-29 and hashed
+# locally with `shasum -a 256`. Legal interpretation still requires review by
+# qualified Indian data-protection counsel (`last_legal_review_date: null`).
 
 schema_version: "1.0"
 last_checked: "2026-12-29"
@@ -15,100 +10,68 @@ sources:
     title: "The Digital Personal Data Protection Act, 2023"
     official_identifier: "Act No. 22 of 2023"
     date: "2023-08-11"
-    portal_url: "https://www.indiacode.nic.in/handle/123456789/19875"
-    candidate_bitstream_url: "https://www.indiacode.nic.in/bitstream/123456789/22037/2/a2023-22.pdf"
-    alternate_url: "https://www.meity.gov.in/content/digital-personal-data-protection-act-2023"
-    pdf_sha256: null
-    verification_status: "blocked_js_spa_portal"
-    fetch_attempt:
-      checked_at: "2026-12-29"
-      result: "No PDF returned over plain HTTP (no bot/CAPTCHA bypass attempted)."
-      notes: >
-        indiacode.nic.in handle 19875 and search-discovered bitstream
-        123456789/22037/2/a2023-22.pdf both redirected to https://indiacode.gov.in/
-        (HTTP 200, text/html; charset=UTF-8, 6818 bytes — Angular/DSpace SPA shell
-        with <ds-app></ds-app>). meity.gov.in/content/digital-personal-data-protection-act-2023
-        returned HTTP 200, text/html; charset=utf-8, 3064 bytes (Next.js SPA shell).
-        Verify whether handle 19875 or 22037 is canonical during manual browser download.
+    portal_url: "https://www.meity.gov.in/static/uploads/2024/02/Digital-Personal-Data-Protection-Act-2023-1.pdf"
+    alternate_url: "https://www.indiacode.nic.in/handle/123456789/19875"
+    pdf_bytes: 182082
+    pdf_sha256: "4deb23981d3010c8225a2ff6149e7243dc2268455b299e283afebdd7b72a7d15"
+    verification_status: "verified_primary_meity_pdf"
+    notes: "Downloaded via MeitY portal (182,082 bytes)."
 
   - id: "gsr-843e-commencement"
     title: "DPDP Act, 2023 Phased Commencement Notification"
     official_identifier: "G.S.R. 843(E)"
     date: "2025-11-13"
     uploaded_date: "2025-11-14"
-    portal_url: "https://www.meity.gov.in/data-protection-framework"
-    pdf_sha256: null
-    verification_status: "blocked_js_spa_portal"
-    fetch_attempt:
-      checked_at: "2026-12-29"
-      result: "No PDF link returned over plain HTTP."
-      notes: >
-        https://www.meity.gov.in/data-protection-framework returned HTTP 200,
-        text/html; charset=utf-8, 3289 bytes (Next.js client-rendered SPA shell
-        with <div id=\"__next\"> and no embedded PDF URLs). https://egazette.gov.in/
-        returned HTTP 200, text/html; charset=utf-8, 66329 bytes (interactive portal
-        homepage requiring browser search/session).
+    portal_url: "https://www.meity.gov.in/static/uploads/2025/11/c56ceae6c383460ca69577428d36828b.pdf"
+    pdf_sha256: "6df25cd8c76ac8eb18cae81835d51d51128ffbf2ed13262843395efddf0998e5"
+    verification_status: "verified_primary_meity_pdf"
 
   - id: "gsr-844e-dpbi-office"
     title: "Establishment and Head Office (NCR) of Data Protection Board of India"
     official_identifier: "G.S.R. 844(E)"
     date: "2025-11-13"
-    portal_url: "https://www.meity.gov.in/data-protection-framework"
-    pdf_sha256: null
-    verification_status: "blocked_js_spa_portal"
-    fetch_attempt:
-      checked_at: "2026-12-29"
-      result: "No PDF link returned over plain HTTP."
-      notes: >
-        Same MeitY Next.js SPA shell (HTTP 200, 3289 bytes) and eGazette interactive
-        homepage (HTTP 200, 66329 bytes) observed on 2026-12-29.
+    uploaded_date: "2025-11-14"
+    portal_url: "https://www.meity.gov.in/static/uploads/2025/11/cc217843dc3bcb37b2b05bcc3b4e031f.pdf"
+    alternate_url: "https://www.meity.gov.in/static/uploads/2025/11/50996183a26caa9f70c4c13ea3a562c2.pdf"
+    pdf_sha256: "5cc76d1fedf9f93655ef92a297dd7e590a78a145ba0d25a40fe2190faecae65b"
+    verification_status: "verified_primary_meity_pdf"
+    notes: "Both MeitY URLs returned byte-identical PDFs (1,804,307 bytes)."
 
   - id: "gsr-845e-dpbi-composition"
     title: "Composition of Data Protection Board of India (4 members)"
     official_identifier: "G.S.R. 845(E)"
     date: "2025-11-13"
-    portal_url: "https://www.meity.gov.in/data-protection-framework"
-    pdf_sha256: null
-    verification_status: "blocked_js_spa_portal"
-    fetch_attempt:
-      checked_at: "2026-12-29"
-      result: "No PDF link returned over plain HTTP."
-      notes: >
-        Same MeitY Next.js SPA shell (HTTP 200, 3289 bytes) and eGazette interactive
-        homepage (HTTP 200, 66329 bytes) observed on 2026-12-29.
+    uploaded_date: "2025-11-14"
+    portal_url: "https://www.meity.gov.in/static/uploads/2025/11/f6c0837972422cf79d890bfe84cc04d6.pdf"
+    pdf_sha256: "812fe0ce802fe78f0bcbb0c032f74a5110ce23417e9b78889d21a6b7b77ba6a7"
+    verification_status: "verified_primary_meity_pdf"
 
   - id: "gsr-846e-rules-2025"
     title: "Digital Personal Data Protection Rules, 2025"
     official_identifier: "G.S.R. 846(E)"
     date: "2025-11-13"
     uploaded_date: "2025-11-14"
-    portal_url: "https://www.meity.gov.in/data-protection-framework"
-    pdf_sha256: null
-    verification_status: "blocked_js_spa_portal"
-    fetch_attempt:
-      checked_at: "2026-12-29"
-      result: "No PDF link returned over plain HTTP."
-      notes: >
-        Same MeitY Next.js SPA shell (HTTP 200, 3289 bytes) and eGazette interactive
-        homepage (HTTP 200, 66329 bytes) observed on 2026-12-29.
-    section_12_rule_note: >
-      Secondary web summaries indicate Rule 14 of G.S.R. 846(E) operationalizes
-      Section 12 (correction/completion/updating/erasure requests, published means,
-      required identifiers, and 90-day grievance period), effective 2027-05-13.
-      STATUS: UNVERIFIED against the primary Gazette PDF — keep catalogue.yaml
-      marked pending until a human verifies the official downloaded PDF verbatim.
+    portal_url: "https://www.meity.gov.in/static/uploads/2025/11/53450e6e5dc0bfa85ebd78686cadad39.pdf"
+    pdf_sha256: "eabc7d05e013144615d78ddc0e8b9c9aac1920e814f4fad38ce6560951f5aa08"
+    verification_status: "verified_primary_meity_pdf"
+    notes: "Rules 6, 7, 8, and 14 verified verbatim against English text (pages 26-30)."
 
   - id: "gsr-892e-corrigendum"
-    title: "Corrigendum to DPDP Rules, 2025 (G.S.R. 846(E)) — pending primary verification"
+    title: "Corrigenda to Digital Personal Data Protection Rules, 2025"
     official_identifier: "G.S.R. 892(E)"
-    date: null
-    portal_url: "https://www.meity.gov.in/data-protection-framework"
-    pdf_sha256: null
-    verification_status: "discovered_via_search_pending_pdf_verification"
-    fetch_attempt:
-      checked_at: "2026-12-29"
-      result: "Referenced in MeitY search results (Dec 2025 corrigendum); primary PDF not fetched."
-      notes: >
-        Download alongside G.S.R. 846(E) during manual browser verification to
-        confirm exact publication date and any text corrections affecting Rules
-        referenced in rules/dpdp/v2026.12/catalogue.yaml.
+    date: "2025-12-10"
+    uploaded_date: "2025-12-11"
+    portal_url: "https://www.meity.gov.in/static/uploads/2025/12/3c7ebbae0e5456f493f486e6845df86b.pdf"
+    pdf_sha256: "8f8d9526b511801889f8ae022b6d7c5db449283e90fe32792e5896314b32f994"
+    verification_status: "verified_primary_meity_pdf"
+    notes: "Editorial corrections only (pages 24, 29, 32, 34, 38); no substantive change to Rules 6, 7, 8, or 14."
+
+  - id: "so-5458e-removal-of-difficulties-2026"
+    title: "Digital Personal Data Protection (Removal of Difficulties) Order, 2026"
+    official_identifier: "S.O. 5458(E)"
+    date: "2026-10-05"
+    uploaded_date: "2026-10-06"
+    portal_url: "https://www.meity.gov.in/static/uploads/2026/10/daf495a7b5798a3dfa72a944b51fc176.pdf"
+    pdf_sha256: "943820975e9f35b2395c5bbb363e0db33cbc501311529abedc811a180793de86"
+    verification_status: "verified_primary_meity_pdf"
+    notes: "Clarifies wording in Act s.9(1) ('child or of a person with disability') and s.10(2)(c)(ii) ('data audit')."

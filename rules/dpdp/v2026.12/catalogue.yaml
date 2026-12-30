@@ -385,15 +385,17 @@ entries:
     severity: "low"
     confidence: "medium"
     dpdp_act_section: "Section 12(1)-(3)"
-    dpdp_rule: "Pending primary PDF clause verification"
-    official_gazette_reference: "DPDP Act, 2023 (No. 22 of 2023), s.12; Commencement: G.S.R. 843(E)"
-    official_url: "https://www.indiacode.nic.in/handle/123456789/19875"
+    dpdp_rule: "Rule 14"
+    official_gazette_reference: "DPDP Act, 2023 (No. 22 of 2023), s.12; DPDP Rules, 2025 (G.S.R. 846(E)), Rule 14; Commencement: G.S.R. 843(E)"
+    official_url: "https://www.meity.gov.in/static/uploads/2025/11/53450e6e5dc0bfa85ebd78686cadad39.pdf"
     commencement_status: "enacted_not_yet_commenced"
     effective_date: "2027-05-13"
     applicability_status: "potentially_applicable"
     applicability_conditions: >
-      Exact companion Rule clause number in G.S.R. 846(E) must be verified
-      against the primary Gazette PDF before commercial launch.
+      Verified verbatim against G.S.R. 846(E) Rule 14 (pp. 29-30): publish
+      means to exercise rights and identifiers (Rule 14(5) includes email and
+      mobile number), with grievance redressal response not exceeding 90 days
+      (Rule 14(3)) and nomination rights (Rule 14(4)). Counsel review pending.
     legal_certainty_level: "requires_legal_interpretation"
     remediation_guidance: >
       Document an API endpoint, admin workflow, or ticket process for correction

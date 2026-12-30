@@ -30,15 +30,17 @@ Why?
 
 ## 2. Official Primary Government Sources
 
-| Source | Official Identifier | Date | Official Portal URL (Verify PDF Hash Before Release) |
+| Source | Official Identifier | Date | Official MeitY PDF URL (SHA-256 Verified in `rules/dpdp/sources.yaml`) |
 |---|---|---|---|
-| **Digital Personal Data Protection Act, 2023** | Act No. 22 of 2023 | Assented Aug 11, 2023 | https://www.indiacode.nic.in/handle/123456789/19875 · https://www.meity.gov.in/content/digital-personal-data-protection-act-2023 |
-| **Commencement Notification (Act)** | G.S.R. 843(E) | Nov 13, 2025 *(uploaded Nov 14, 2025)* | https://www.meity.gov.in/data-protection-framework *(verify exact eGazette PDF URL prior to release)* |
-| **DPBI Establishment & Head Office** | G.S.R. 844(E) | Nov 13, 2025 | https://www.meity.gov.in/data-protection-framework |
-| **DPBI Composition (4 members)** | G.S.R. 845(E) | Nov 13, 2025 | https://www.meity.gov.in/data-protection-framework |
-| **Digital Personal Data Protection Rules, 2025** | G.S.R. 846(E) | Nov 13, 2025 *(uploaded Nov 14, 2025)* | https://www.meity.gov.in/data-protection-framework *(note: verify final PDF vs draft PDF when linking!)* |
+| **Digital Personal Data Protection Act, 2023** | Act No. 22 of 2023 | Assented Aug 11, 2023 | https://www.meity.gov.in/static/uploads/2024/02/Digital-Personal-Data-Protection-Act-2023-1.pdf · https://www.indiacode.nic.in/handle/123456789/19875 |
+| **Commencement Notification (Act)** | G.S.R. 843(E) | Nov 13, 2025 *(uploaded Nov 14, 2025)* | https://www.meity.gov.in/static/uploads/2025/11/c56ceae6c383460ca69577428d36828b.pdf |
+| **DPBI Establishment & Head Office** | G.S.R. 844(E) | Nov 13, 2025 *(uploaded Nov 14, 2025)* | https://www.meity.gov.in/static/uploads/2025/11/cc217843dc3bcb37b2b05bcc3b4e031f.pdf |
+| **DPBI Composition (4 members)** | G.S.R. 845(E) | Nov 13, 2025 *(uploaded Nov 14, 2025)* | https://www.meity.gov.in/static/uploads/2025/11/f6c0837972422cf79d890bfe84cc04d6.pdf |
+| **Digital Personal Data Protection Rules, 2025** | G.S.R. 846(E) | Nov 13, 2025 *(uploaded Nov 14, 2025)* | https://www.meity.gov.in/static/uploads/2025/11/53450e6e5dc0bfa85ebd78686cadad39.pdf |
+| **Corrigenda to DPDP Rules, 2025** | G.S.R. 892(E) | Dec 10, 2025 *(uploaded Dec 11, 2025)* | https://www.meity.gov.in/static/uploads/2025/12/3c7ebbae0e5456f493f486e6845df86b.pdf |
+| **Removal of Difficulties Order, 2026** | S.O. 5458(E) | Oct 5, 2026 *(uploaded Oct 6, 2026)* | https://www.meity.gov.in/static/uploads/2026/10/daf495a7b5798a3dfa72a944b51fc176.pdf |
 
-> **Action Item (Legal Hygiene Before Phase 2 Merge):** Download the exact official Gazette PDFs for Act No. 22 of 2023, G.S.R. 843(E), and G.S.R. 846(E) from `egazette.gov.in` / `meity.gov.in`, record their SHA-256 checksums in `rules/dpdp/sources.yaml`, and verify every clause verbatim before releasing v0.1.
+> **Verification Status (2026-12-29):** All 7 official primary PDFs above were downloaded directly from `meity.gov.in`, SHA-256 checksummed in `rules/dpdp/sources.yaml`, and Rules 6, 7, 8, and 14 of `G.S.R. 846(E)` were verified verbatim against pages 26–30 (editorial-only corrigenda in `G.S.R. 892(E)`; s.9(1)/s.10(2)(c)(ii) wording clarifications in `S.O. 5458(E)`). Legal interpretation still requires sign-off by qualified Indian data-protection counsel (`last_legal_review_date: null`) before commercial claims or public launch.
 
 ### Phased Commencement Summary (Reference Date: 2026-12-29)
 
@@ -285,9 +287,9 @@ entries:
 | `DPDP-S8-6` / `DPDP-R7` | s.8(6) | Rule 7(1)–(2) | Breach intimation: Data Principals & Board *without delay*; detailed report to Board **within 72 hours** | Advisory note only *(not statically verifiable in MVP)*; PW004/PW001 reduce breach risk | 2027-05-13 | Enacted, not commenced | `direct_statutory_text` *(scanner mapping indirect)* |
 | `DPDP-S8-7` / `DPDP-R8-12` | s.8(7) | Rule 8(1)–(2) & Third Schedule | Erase personal data when purpose served / consent withdrawn; Third Schedule classes (e-comm ≥2 Cr, gaming ≥50 L, social ≥2 Cr) = 3 yrs inactivity + **48-hr prior notice** | PW006 (`retention_policy`, `deletion_mechanism`) | 2027-05-13 | Enacted, not commenced | `requires_legal_interpretation` (`conditional_third_schedule`) |
 | `DPDP-R8-3` | s.8(7) / Rules | Rule 8(3) & Seventh Schedule | Minimum **1-year** retention of personal data, traffic data & processing logs for Seventh Schedule purposes, then erase | PW006 (tension check vs erasure) | 2027-05-13 | Enacted, not commenced | `direct_statutory_text` *(counsel must clarify scope for SaaS)* |
-| `DPDP-S12` | s.12(1)–(3) | Rule 14 (verify exact clause in PDF) | Data Principal right to correction, completion, updating, and erasure | PW006 (`deletion_mechanism` advisory) | 2027-05-13 | Enacted, not commenced | `requires_legal_interpretation` |
+| `DPDP-S12` | s.12(1)–(3) | Rule 14 (*Rights of Data Principals*) | Data Principal right to correction, completion, updating, and erasure; 90-day grievance response SLA (Rule 14(3)), nomination (Rule 14(4)), identifier incl. email & mobile (Rule 14(5)) | PW006 (`deletion_mechanism` advisory) | 2027-05-13 | Enacted, not commenced | `requires_legal_interpretation` |
 | `SEC-GEN-SECRET` | *Not DPDP-specific* | — | Hardcoded secrets & credentials — **general security finding**; becomes DPDP-relevant only if credential grants access to personal data | PW005 | N/A | `not_applicable` | `not_applicable` |
 
 > **Important Honesty Check:**
 > - **PW005 (Secrets)** is deliberately mapped to `SEC-GEN-SECRET` (`applicability_status: not_dpdp_specific`), per your product design requirement. We note that a leaked DB password *could* contribute to a breach under s.8(5), without claiming every hardcoded API key is a DPDP violation.
-> - **Rule 14 reference under s.12:** Marked *"verify exact clause in PDF"* because we did not verify the exact Rule number for Data Principal rights in G.S.R. 846(E) during Phase 0. Never guess a statutory clause!
+> - **Rule 14 reference under s.12:** Verified verbatim against `G.S.R. 846(E)` pp. 29–30 (`rules/dpdp/sources.yaml`, SHA-256 `eabc7d05...`). Legal applicability to specific SaaS flows still requires review by qualified Indian counsel (`last_legal_review_date: null`).
