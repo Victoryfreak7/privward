@@ -114,6 +114,43 @@ class ApiToken(Base):
     )
 
 
+class UserSession(Base):
+    """Server-side opaque user sessions (SHA-256 hash only — never plaintext)."""
+
+    __tablename__ = "user_sessions"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=_new_uuid)
+    organization_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("organizations.id", ondelete="CASCADE"), index=True, nullable=False
+    )
+    user_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("users.id", ondelete="CASCADE"), index=True, nullable=False
+    )
+    hashed_token: Mapped[str] = mapped_column(String(64), unique=True, index=True, nullable=False)
+    auth_method: Mapped[str] = mapped_column(String(32), default="session", nullable=False)
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    revoked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    last_used_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=_utcnow, nullable=False
+    )
+
+
+class OAuthState(Base):
+    """Single-use CSRF state records for OAuth authorization flows (SHA-256 hashed)."""
+
+    __tablename__ = "oauth_states"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=_new_uuid)
+    hashed_state: Mapped[str] = mapped_column(String(64), unique=True, index=True, nullable=False)
+    provider: Mapped[str] = mapped_column(String(32), default="github", nullable=False)
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    used_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=_utcnow, nullable=False
+    )
+
+
 class GitHubInstallation(Base):
     __tablename__ = "github_installations"
 

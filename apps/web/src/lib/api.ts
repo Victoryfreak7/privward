@@ -1,6 +1,8 @@
 import type {
   DpdpCatalogueResponse,
   FindingResponse,
+  GitHubOAuthStartResponse,
+  GitHubOAuthStatusResponse,
   GitHubStatusListResponse,
   HealthResponse,
   OrganizationResponse,
@@ -10,6 +12,44 @@ import type {
   RepositoryResponse,
   ScanRunResponse,
 } from "./types";
+
+const DEFAULT_TIMEOUT_MS = 12_000;
+
+function createRequestSignal(externalSignal?: AbortSignal): {
+  signal: AbortSignal;
+  cleanup: () => void;
+  didTimeout: () => boolean;
+} {
+  const controller = new AbortController();
+  let timedOut = false;
+  const timeoutId = setTimeout(() => {
+    timedOut = true;
+    controller.abort();
+  }, DEFAULT_TIMEOUT_MS);
+
+  const onExternalAbort = () => {
+    controller.abort();
+  };
+
+  if (externalSignal) {
+    if (externalSignal.aborted) {
+      controller.abort();
+    } else {
+      externalSignal.addEventListener("abort", onExternalAbort, { once: true });
+    }
+  }
+
+  return {
+    signal: controller.signal,
+    didTimeout: () => timedOut,
+    cleanup: () => {
+      clearTimeout(timeoutId);
+      if (externalSignal) {
+        externalSignal.removeEventListener("abort", onExternalAbort);
+      }
+    },
+  };
+}
 
 export class ApiError extends Error {
   readonly status: number;
@@ -100,6 +140,7 @@ async function requestJson<T>(
     headers.Authorization = `Bearer ${token}`;
   }
 
+  const requestControl = createRequestSignal(options.signal);
   let response: Response;
   try {
     response = await fetch(`${safeBase}${path}`, {
@@ -107,9 +148,15 @@ async function requestJson<T>(
       headers,
       body: init.body !== undefined ? JSON.stringify(init.body) : undefined,
       cache: "no-store",
-      signal: options.signal,
+      signal: requestControl.signal,
     });
   } catch (err) {
+    if (requestControl.didTimeout()) {
+      throw new ApiError(
+        "Request timed out reaching the PrivWard API. Check backend availability or switch to Offline Preview.",
+        0,
+      );
+    }
     if (err instanceof Error && err.name === "AbortError") {
       throw err;
     }
@@ -117,6 +164,8 @@ async function requestJson<T>(
       "Network or CORS error reaching the PrivWard API. Verify the server is running and PRIVWARD_CORS_ORIGINS allows this origin.",
       0,
     );
+  } finally {
+    requestControl.cleanup();
   }
 
   if (!response.ok) {
@@ -288,5 +337,32 @@ export function fetchGitHubIntegrationStatus(
     "/api/v1/integrations/github/status",
     options,
     true,
+  );
+}
+
+/**
+ * Public read-only check for GitHub OAuth configuration on the backend.
+ * Fails closed (503 / error / configured=false) without faking sign-in.
+ */
+export function fetchGitHubOAuthStatus(
+  options: ApiClientOptions,
+): Promise<GitHubOAuthStatusResponse> {
+  return requestJson<GitHubOAuthStatusResponse>(
+    "/api/v1/auth/github/status",
+    options,
+    false,
+  );
+}
+
+/**
+ * Initiates GitHub OAuth CSRF-state issuance; fails closed with 503 when unconfigured.
+ */
+export function startGitHubOAuth(
+  options: ApiClientOptions,
+): Promise<GitHubOAuthStartResponse> {
+  return requestJson<GitHubOAuthStartResponse>(
+    "/api/v1/auth/github/start",
+    options,
+    false,
   );
 }

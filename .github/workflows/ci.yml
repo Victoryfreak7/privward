@@ -141,6 +141,44 @@ jobs:
       - name: Production build
         run: npm run build
 
+  terraform-validate-and-checkov:
+    name: Terraform Validate & Checkov Security Scan
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.3.1
+
+      - uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e # v4.0.1
+        with:
+          terraform_version: "1.17.3"
+          terraform_wrapper: false
+
+      - name: Terraform format check
+        working-directory: infrastructure/terraform
+        run: terraform fmt -check -recursive
+
+      - name: Terraform init (backend disabled)
+        working-directory: infrastructure/terraform
+        run: terraform init -backend=false -input=false
+
+      - name: Terraform validate
+        working-directory: infrastructure/terraform
+        run: terraform validate
+
+      - uses: astral-sh/setup-uv@d0cc045d04ccac9d8b7881df0226f9e82c39688e # v6
+        with:
+          python-version: "3.12"
+          enable-cache: true
+
+      - name: Install pinned Checkov 3.4.20
+        env:
+          UV_TOOL_BIN_DIR: ${{ runner.temp }}/checkov-bin
+        run: |
+          uv tool install --python 3.12 --force "checkov==3.4.20"
+          echo "${UV_TOOL_BIN_DIR}" >> "${GITHUB_PATH}"
+
+      - name: Checkov Terraform security scan
+        run: checkov -d infrastructure/terraform --framework terraform --skip-download --compact --quiet
+
   docker-hardened-smoke:
     name: Hardened Docker Image & Action Smoke Test
     runs-on: ubuntu-latest

@@ -50,6 +50,7 @@ rules:
       - pattern-either:
           - pattern: 'mixpanel.track($EVENT, {..., $KEY: $VAL, ...})'
           - pattern: 'posthog.capture($EVENT, {..., $KEY: $VAL, ...})'
+          - pattern: 'posthog.identify($ID, {..., $KEY: $VAL, ...})'
           - pattern: 'analytics.track($EVENT, {..., $KEY: $VAL, ...})'
           - pattern: 'amplitude.track($EVENT, {..., $KEY: $VAL, ...})'
           - pattern: 'clevertap.event.push($EVENT, {..., $KEY: $VAL, ...})'
@@ -58,3 +59,41 @@ rules:
       - metavariable-regex:
           metavariable: $KEY
           regex: '(?i)^(email|phone|mobile|phoneNumber|aadhaar|aadhaarNumber|pan|fullName|address|dob|username)$'
+
+  - id: privward.js.pw003.sentry-replay-unmasked
+    languages: [javascript, typescript]
+    severity: WARNING
+    message: "Sentry Session Replay configured with text or input masking disabled."
+    metadata:
+      pw_rule_id: "PW003"
+      pw_sub_rule_id: "PW003-JS-SENTRY-REPLAY-UNMASKED"
+      title: "Sentry Session Replay masking disabled"
+      category: "privacy"
+      severity: "medium"
+      confidence: "medium"
+      sink_type: "analytics_sdk"
+      data_types_hint: ["screen_recording", "form_input"]
+      verification_status: "needs_runtime_check"
+      potential_impact: "Disabling maskAllText or maskAllInputs in Sentry Session Replay can capture visible personal data and typed form inputs in third-party replay recordings."
+      suggested_remediation: "Keep maskAllText: true and maskAllInputs: true (Sentry defaults), or explicitly allowlist non-sensitive elements only."
+    pattern-either:
+      - pattern: 'Sentry.replayIntegration({..., maskAllText: false, ...})'
+      - pattern: 'Sentry.replayIntegration({..., maskAllInputs: false, ...})'
+
+  - id: privward.js.pw003.mixpanel-ignore-dnt
+    languages: [javascript, typescript]
+    severity: INFO
+    message: "Mixpanel initialized with ignore_dnt: true, overriding browser Do Not Track preference."
+    metadata:
+      pw_rule_id: "PW003"
+      pw_sub_rule_id: "PW003-JS-MIXPANEL-IGNORE-DNT"
+      title: "Mixpanel configured to ignore Do Not Track"
+      category: "privacy"
+      severity: "low"
+      confidence: "medium"
+      sink_type: "analytics_sdk"
+      data_types_hint: ["behavioral_telemetry"]
+      verification_status: "needs_runtime_check"
+      potential_impact: "Setting ignore_dnt: true continues sending telemetry events even when a user's browser requests Do Not Track; review against consent banner gating."
+      suggested_remediation: "Remove ignore_dnt: true (or set ignore_dnt: false) and gate mixpanel.init behind explicit user consent where required."
+    pattern: 'mixpanel.init($TOKEN, {..., ignore_dnt: true, ...})'

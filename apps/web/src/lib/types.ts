@@ -258,6 +258,17 @@ export interface GitHubStatusListResponse {
   items: GitHubInstallationStatusResponse[];
 }
 
+export interface GitHubOAuthStatusResponse {
+  configured: boolean;
+  provider: string;
+  mode: string;
+}
+
+export interface GitHubOAuthStartResponse {
+  authorization_url: string;
+  expires_in_seconds: number;
+}
+
 export interface ApiConnectionConfig {
   apiUrl: string;
   sessionToken: string;

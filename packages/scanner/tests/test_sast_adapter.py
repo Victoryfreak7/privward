@@ -324,3 +324,58 @@ def test_pw002_test_files_are_downgraded_to_info_low(tmp_path: Path) -> None:
     assert test_tok.confidence == Confidence.LOW
     assert "test-file context: verify no real token/PII" in test_tok.explanation
 
+
+@pytest.mark.skipif(not HAS_OPENGREP, reason="opengrep binary not installed")
+def test_pw003_config_and_identify_rules_catch_risks_without_false_positives(
+    tmp_path: Path,
+) -> None:
+    """Catch unmasked Sentry Replay, Mixpanel ignore_dnt, and posthog.identify PII."""
+    ts_file = tmp_path / "telemetry.ts"
+    ts_file.write_text(
+        "\n".join(
+            [
+                "declare const Sentry: any;",
+                "declare const mixpanel: any;",
+                "declare const posthog: any;",
+                "function init(user: any, tok: string) {",
+                "  Sentry.replayIntegration({ maskAllText: false, blockAllMedia: false });",
+                "  Sentry.replayIntegration({ maskAllInputs: false });",
+                "  mixpanel.init(tok, { ignore_dnt: true, track_pageview: true });",
+                "  posthog.identify(user.id, { email: user.email });",
+                "  Sentry.replayIntegration({ maskAllText: true, maskAllInputs: true });",
+                "  Sentry.replayIntegration();",
+                "  mixpanel.init(tok, { ignore_dnt: false });",
+                "  mixpanel.init(tok, { track_pageview: true });",
+                "  posthog.identify(user.id, { plan: 'starter' });",
+                "}",
+            ]
+        )
+        + "\n",
+        encoding="utf-8",
+    )
+    py_file = tmp_path / "telemetry.py"
+    py_file.write_text(
+        "posthog.group_identify('server', server_id, properties=server_properties)\n",
+        encoding="utf-8",
+    )
+
+    discovered = discover_repository(tmp_path)
+    result = OpengrepAdapter().scan(
+        repo_root=discovered.root,
+        files=discovered.files,
+        rules_dir=RULES_DIR,
+        scan_id="scan_pw003_gaps",
+    )
+
+    assert result.warnings == []
+    hits = {
+        (f.rule_id, f.sub_rule_id, f.location.file_path, f.location.start_line)
+        for f in result.findings
+    }
+    assert hits == {
+        ("PW003", "PW003-JS-SENTRY-REPLAY-UNMASKED", "telemetry.ts", 5),
+        ("PW003", "PW003-JS-SENTRY-REPLAY-UNMASKED", "telemetry.ts", 6),
+        ("PW003", "PW003-JS-MIXPANEL-IGNORE-DNT", "telemetry.ts", 7),
+        ("PW003", "PW003-JS-ANALYTICS-PII", "telemetry.ts", 8),
+    }, f"Unexpected PW003 hits: {sorted(hits)}"
+

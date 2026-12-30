@@ -206,6 +206,12 @@ export function AppShell({
               </span>
             )}
             <Link
+              href="/login"
+              className="hidden rounded border border-slate-800 bg-transparent px-2.5 py-1 text-xs font-medium text-slate-300 hover:border-slate-600 hover:text-slate-100 md:inline-flex"
+            >
+              Sign in
+            </Link>
+            <Link
               href="/settings"
               className="hidden rounded border border-slate-700 bg-slate-900 px-2.5 py-1 text-xs font-medium text-slate-200 hover:border-slate-500 hover:bg-slate-800 sm:inline-flex"
             >

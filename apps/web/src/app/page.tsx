@@ -89,6 +89,12 @@ export default function LandingPage() {
           </nav>
           <div className="flex items-center gap-2.5">
             <Link
+              href="/login"
+              className="hidden rounded-md border border-slate-800 px-3 py-1.5 text-xs font-medium text-slate-300 hover:border-slate-600 hover:text-slate-100 sm:inline-flex"
+            >
+              Sign in
+            </Link>
+            <Link
               href="/findings"
               className="hidden rounded-md border border-slate-700 bg-slate-900 px-3 py-1.5 text-xs font-medium text-slate-200 hover:border-slate-500 hover:bg-slate-800 sm:inline-flex"
             >

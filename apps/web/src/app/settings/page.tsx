@@ -10,6 +10,7 @@ import {
   Shield,
   Trash2,
 } from "lucide-react";
+import Link from "next/link";
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 
 import { AppShell } from "@/components/app-shell";
@@ -236,6 +237,12 @@ export default function SettingsPage() {
                 <Trash2 className="h-3.5 w-3.5" />
                 Clear Session Credentials
               </button>
+              <Link
+                href="/login"
+                className="text-xs font-medium text-sky-400 hover:text-sky-300"
+              >
+                Check GitHub OAuth status →
+              </Link>
               {savedNotice ? (
                 <span className="text-xs text-emerald-300">{savedNotice}</span>
               ) : null}
@@ -247,7 +254,10 @@ export default function SettingsPage() {
         </section>
 
         {/* GitHub App read-only docs + live status */}
-        <section className="rounded-lg border border-slate-800 bg-[#0e1526] p-5">
+        <section
+          id="github-app"
+          className="scroll-mt-20 rounded-lg border border-slate-800 bg-[#0e1526] p-5"
+        >
           <div className="flex flex-wrap items-start justify-between gap-3">
             <h2 className="flex items-center gap-2 text-sm font-semibold text-slate-100">
               <GitBranch className="h-4 w-4 text-sky-400" />

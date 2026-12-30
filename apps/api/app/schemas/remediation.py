@@ -7,7 +7,7 @@ import re
 from datetime import datetime
 from enum import StrEnum
 from pathlib import PurePosixPath
-from typing import Any
+from typing import Any, Literal
 
 from pydantic import ConfigDict, Field, field_validator
 
@@ -119,3 +119,15 @@ class RemediationResponse(StrictSchema):
     created_at: datetime
     human_review_required: bool = True
     auto_merge_allowed: bool = False
+
+
+class RemediationDraftPrPreviewResponse(StrictSchema):
+    draft: Literal[True] = True
+    auto_merge_allowed: Literal[False] = False
+    external_api_called: Literal[False] = False
+    repository_full_name: str
+    base_branch: str
+    branch_name: str
+    title: str
+    body: str
+    diff: str

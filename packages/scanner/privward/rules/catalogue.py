@@ -189,9 +189,14 @@ def enrich_findings(
             "legal_mappings": mapped,
             "scan_metadata": updated_meta,
         }
-        # Never overwrite PW005's explicit not_dpdp_specific classification.
+        # Never overwrite explicit detector classifications such as
+        # PW005 not_dpdp_specific or PW006-06 needs_manual_review.
         if (
-            finding.applicability_status != ApplicabilityStatus.NOT_DPDP_SPECIFIC
+            finding.applicability_status
+            not in (
+                ApplicabilityStatus.NOT_DPDP_SPECIFIC,
+                ApplicabilityStatus.NEEDS_MANUAL_REVIEW,
+            )
             and len(mapped) == 1
         ):
             update_fields["applicability_status"] = mapped[0].applicability_status

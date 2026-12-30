@@ -11,12 +11,14 @@ from sqlalchemy.orm import Session
 
 from app.core.audit import record_audit_event
 from app.core.auth import AuthContext, Role, get_auth_context, require_role
-from app.db.models import RemediationAttempt, SecurityFinding
+from app.db.models import RemediationAttempt, Repository, SecurityFinding
 from app.db.session import get_db
 from app.schemas.common import PaginatedResponse
 from app.schemas.remediation import (
     RemediationCreateRequest,
+    RemediationDraftPrPreviewResponse,
     RemediationResponse,
+    RemediationReviewDecision,
     RemediationReviewRequest,
 )
 
@@ -184,3 +186,111 @@ def review_remediation(
     db.commit()
     db.refresh(attempt)
     return RemediationResponse.model_validate(attempt)
+
+
+@router.post(
+    "/{attempt_id}/draft-pr-preview",
+    response_model=RemediationDraftPrPreviewResponse,
+)
+def generate_draft_pr_preview(
+    attempt_id: str,
+    auth: AuthContext = Depends(_REVIEW_ROLES),  # noqa: B008
+    db: Session = Depends(get_db),  # noqa: B008
+) -> RemediationDraftPrPreviewResponse:
+    """Build a draft-only PR payload for manual submission (no GitHub write API calls)."""
+    attempt = db.execute(
+        select(RemediationAttempt).where(
+            RemediationAttempt.id == attempt_id,
+            RemediationAttempt.organization_id == auth.organization_id,
+        )
+    ).scalar_one_or_none()
+    if attempt is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Remediation attempt not found.",
+        )
+
+    review_block = attempt.validation_report.get("review")
+    review_decision = review_block.get("decision") if isinstance(review_block, dict) else None
+    is_approved = (
+        attempt.reviewed_by_user_id is not None
+        and review_decision == RemediationReviewDecision.APPROVED_FOR_MANUAL_PR.value
+    )
+    if not is_approved:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="Remediation must be approved by an owner or admin before draft PR preview.",
+        )
+
+    scanner_status = attempt.validation_report.get("validation_status")
+    is_verified = (
+        attempt.validation_status == "verified_resolved"
+        or scanner_status == "verified_resolved"
+    )
+    if not is_verified:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="Remediation must have validation_status='verified_resolved' for draft PR.",
+        )
+
+    finding = db.execute(
+        select(SecurityFinding).where(
+            SecurityFinding.id == attempt.finding_id,
+            SecurityFinding.organization_id == auth.organization_id,
+        )
+    ).scalar_one_or_none()
+    if finding is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Finding not found.",
+        )
+
+    repo = db.execute(
+        select(Repository).where(
+            Repository.id == finding.repository_id,
+            Repository.organization_id == auth.organization_id,
+        )
+    ).scalar_one_or_none()
+    if repo is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Repository not found.",
+        )
+
+    branch_name = f"privward/fix-{finding.rule_id.lower()}-{attempt.id[:8]}"
+    title = f"[PrivWard Draft] Fix {finding.rule_id}: {finding.title}"[:120]
+    body = (
+        "## PrivWard Draft Remediation Preview\n\n"
+        f"- **Finding:** `{finding.rule_id}` (`{finding.sub_rule_id}`)\n"
+        f"- **Location:** `{finding.file_path}:{finding.start_line}`\n"
+        f"- **Remediation Attempt:** `{attempt.id}`\n"
+        "- **Validation Status:** `verified_resolved`\n"
+        "- **Auto-Merge:** Disabled (`human_review_required: true`)\n\n"
+        "> **Disclaimer:** Engineering remediation draft only — not legal advice or DPDP "
+        "compliance certification. Review the diff and tests before opening or merging a PR.\n"
+    )
+
+    record_audit_event(
+        db,
+        auth,
+        action="remediation.draft_pr_preview_generated",
+        resource_type="remediation_attempt",
+        resource_id=attempt.id,
+        metadata={
+            "finding_id": finding.id,
+            "branch_name": branch_name,
+            "draft": True,
+            "auto_merge_allowed": False,
+            "external_api_called": False,
+        },
+    )
+    db.commit()
+
+    return RemediationDraftPrPreviewResponse(
+        repository_full_name=repo.full_name,
+        base_branch=repo.default_branch,
+        branch_name=branch_name,
+        title=title,
+        body=body,
+        diff=attempt.proposed_diff,
+    )

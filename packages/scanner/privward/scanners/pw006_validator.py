@@ -6,14 +6,20 @@ that an application is legally non-compliant with the DPDP Act, 2023.
 
 from __future__ import annotations
 
+import json
+import re
+import tomllib
 from datetime import UTC, datetime
 from pathlib import Path
+from typing import Any
 
 import yaml
+from pathspec import PathSpec
 from pydantic import ValidationError
 
 from privward import __version__
 from privward.core.config import PrivWardConfig
+from privward.core.discovery import DiscoveredFile, FileLanguage
 from privward.findings.models import (
     ApplicabilityStatus,
     Category,
@@ -30,6 +36,59 @@ from privward.findings.models import (
 )
 from privward.scanners.sast_adapter import AdapterResult
 
+_MAX_DRIFT_FILE_BYTES = 1_048_576  # 1 MiB safe cap for text/manifest parsing
+
+# Canonical processor key -> known npm/PyPI package names (case-insensitive).
+_KNOWN_ANALYTICS_SDKS: dict[str, tuple[str, ...]] = {
+    "posthog": ("posthog-js", "posthog-node", "posthog"),
+    "mixpanel": ("mixpanel-browser", "mixpanel"),
+    "segment": (
+        "@segment/analytics-next",
+        "@segment/analytics-node",
+        "analytics-node",
+        "segment-analytics-python",
+    ),
+    "amplitude": (
+        "@amplitude/analytics-browser",
+        "@amplitude/analytics-node",
+        "amplitude-js",
+        "amplitude-analytics",
+        "amplitude",
+    ),
+    "clevertap": ("clevertap-web-sdk", "clevertap"),
+    "sentry": (
+        "@sentry/nextjs",
+        "@sentry/react",
+        "@sentry/node",
+        "@sentry/browser",
+        "sentry-sdk",
+        "sentry_sdk",
+    ),
+}
+
+_JS_IMPORT_RE = re.compile(
+    r"""(?:import\s+(?:[\s\S]{0,180}?\s+from\s+)?|require\s*\(\s*|import\s*\(\s*)"""
+    r"""["']([^"'\s]+)["']"""
+)
+_PY_IMPORT_RE = re.compile(
+    r"""^\s*(?:import|from)\s+([A-Za-z_][A-Za-z0-9_]*(?:\.[A-Za-z0-9_]+)*)\b""",
+    re.MULTILINE,
+)
+_PEP508_NAME_RE = re.compile(r"^\s*([A-Za-z0-9][A-Za-z0-9._-]*)")
+
+_PY_MODULE_TO_PROCESSOR: dict[str, tuple[str, str]] = {
+    "posthog": ("posthog", "posthog"),
+    "mixpanel": ("mixpanel", "mixpanel"),
+    "sentry_sdk": ("sentry", "sentry-sdk"),
+    "clevertap": ("clevertap", "clevertap"),
+    "amplitude": ("amplitude", "amplitude"),
+    "segment.analytics": ("segment", "segment-analytics-python"),
+}
+
+
+def _norm_pkg(name: str) -> str:
+    return name.strip().lower().replace("_", "-")
+
 
 def _make_pw006_finding(
     *,
@@ -43,6 +102,10 @@ def _make_pw006_finding(
     symbol_context: str | None,
     scan_id: str,
     timestamp: datetime,
+    confidence: Confidence = Confidence.HIGH,
+    applicability_status: ApplicabilityStatus = ApplicabilityStatus.POTENTIALLY_APPLICABLE,
+    start_line: int = 1,
+    sink_type: str = "privacy_inventory",
 ) -> Finding:
     fp = compute_fingerprint(
         rule_id="PW006",
@@ -61,14 +124,14 @@ def _make_pw006_finding(
         title=title,
         category=Category.GOVERNANCE_CONFIG,
         severity=severity,
-        confidence=Confidence.HIGH,
+        confidence=confidence,
         location=Location(
             file_path=rel_path,
-            start_line=1,
-            end_line=1,
+            start_line=start_line,
+            end_line=start_line,
             symbol_context=symbol_context,
         ),
-        evidence=Evidence(snippet=snippet, sink_type="privacy_inventory"),
+        evidence=Evidence(snippet=snippet, sink_type=sink_type),
         explanation=explanation,
         potential_impact=(
             "Incomplete inventory metadata makes it harder for teams to review data flows, "
@@ -76,7 +139,7 @@ def _make_pw006_finding(
         ),
         suggested_remediation=remediation,
         legal_mappings=(),  # Attached strictly by rules/dpdp catalogue enrichment.
-        applicability_status=ApplicabilityStatus.POTENTIALLY_APPLICABLE,
+        applicability_status=applicability_status,
         technical_verification_status=TechnicalVerificationStatus.PATTERN_CONFIRMED,
         scan_metadata=ScanMetadata(
             scan_id=scan_id,
@@ -87,8 +150,189 @@ def _make_pw006_finding(
     )
 
 
+def _match_js_package(specifier: str) -> tuple[str, str] | None:
+    norm = specifier.strip().lower()
+    for proc_key, packages in _KNOWN_ANALYTICS_SDKS.items():
+        for pkg in packages:
+            if norm == pkg or norm.startswith(f"{pkg}/"):
+                return proc_key, pkg
+    return None
+
+
+def _match_normalized_package(raw_name: str) -> tuple[str, str] | None:
+    norm = _norm_pkg(raw_name)
+    for proc_key, packages in _KNOWN_ANALYTICS_SDKS.items():
+        for pkg in packages:
+            if norm == _norm_pkg(pkg):
+                return proc_key, pkg
+    return None
+
+
+def _line_number_for_offset(text: str, offset: int) -> int:
+    return text.count("\n", 0, max(0, offset)) + 1
+
+
+def _detect_sdk_hits_in_file(item: DiscoveredFile, root: Path) -> list[tuple[str, str, int]]:
+    """Return ``(processor_key, matched_package, line_number)`` hits safely."""
+    path = item.absolute_path
+    if path.is_symlink():
+        return []
+    try:
+        resolved = path.resolve(strict=True)
+    except OSError:
+        return []
+    if not resolved.is_relative_to(root) or not resolved.is_file():
+        return []
+    if item.size_bytes > _MAX_DRIFT_FILE_BYTES:
+        return []
+
+    try:
+        content = resolved.read_text(encoding="utf-8", errors="ignore")
+    except OSError:
+        return []
+
+    hits: list[tuple[str, str, int]] = []
+    name_lower = resolved.name.lower()
+
+    if item.language == FileLanguage.PYTHON:
+        for match in _PY_IMPORT_RE.finditer(content):
+            module_path = match.group(1).lower()
+            top = module_path.split(".", 1)[0]
+            if module_path == "segment.analytics" or module_path.startswith("segment.analytics."):
+                proc_key, pkg = _PY_MODULE_TO_PROCESSOR["segment.analytics"]
+                hits.append((proc_key, pkg, _line_number_for_offset(content, match.start())))
+            elif top in _PY_MODULE_TO_PROCESSOR:
+                proc_key, pkg = _PY_MODULE_TO_PROCESSOR[top]
+                hits.append((proc_key, pkg, _line_number_for_offset(content, match.start())))
+    elif item.language in (FileLanguage.JAVASCRIPT, FileLanguage.TYPESCRIPT):
+        for match in _JS_IMPORT_RE.finditer(content):
+            matched = _match_js_package(match.group(1))
+            if matched is not None:
+                ln = _line_number_for_offset(content, match.start())
+                hits.append((matched[0], matched[1], ln))
+    elif item.language == FileLanguage.JSON and name_lower == "package.json":
+        try:
+            data: Any = json.loads(content)
+        except json.JSONDecodeError:
+            return []
+        if not isinstance(data, dict):
+            return []
+        for section in ("dependencies", "optionalDependencies", "peerDependencies"):
+            deps = data.get(section)
+            if not isinstance(deps, dict):
+                continue
+            for dep_name in sorted(deps):
+                if not isinstance(dep_name, str):
+                    continue
+                matched = _match_normalized_package(dep_name)
+                if matched is not None:
+                    line_pos = content.find(f'"{dep_name}"')
+                    ln = _line_number_for_offset(content, line_pos) if line_pos >= 0 else 1
+                    hits.append((matched[0], matched[1], ln))
+    elif name_lower == "pyproject.toml":
+        try:
+            toml_data: dict[str, Any] = tomllib.loads(content)
+        except tomllib.TOMLDecodeError:
+            return []
+        raw_deps: list[str] = []
+        project = toml_data.get("project")
+        if isinstance(project, dict) and isinstance(project.get("dependencies"), list):
+            raw_deps.extend(d for d in project["dependencies"] if isinstance(d, str))
+        tool = toml_data.get("tool")
+        if isinstance(tool, dict):
+            poetry = tool.get("poetry")
+            if isinstance(poetry, dict) and isinstance(poetry.get("dependencies"), dict):
+                raw_deps.extend(k for k in poetry["dependencies"] if isinstance(k, str))
+        for dep in raw_deps:
+            m = _PEP508_NAME_RE.match(dep)
+            if not m:
+                continue
+            matched = _match_normalized_package(m.group(1))
+            if matched is not None:
+                line_pos = content.lower().find(m.group(1).lower())
+                ln = _line_number_for_offset(content, line_pos) if line_pos >= 0 else 1
+                hits.append((matched[0], matched[1], ln))
+
+    return hits
+
+
+def _declared_processors(cfg: PrivWardConfig) -> set[str]:
+    declared: set[str] = set()
+    for proc in cfg.third_party_processors:
+        declared.add(_norm_pkg(proc.name))
+        for pkg in proc.sdk_packages:
+            declared.add(_norm_pkg(pkg))
+    return declared
+
+
+def _is_processor_declared(proc_key: str, matched_pkg: str, declared: set[str]) -> bool:
+    candidates = {_norm_pkg(proc_key), _norm_pkg(matched_pkg)}
+    candidates.update(_norm_pkg(p) for p in _KNOWN_ANALYTICS_SDKS.get(proc_key, ()))
+    return any(c in declared for c in candidates)
+
+
+def _check_sdk_drift(
+    *,
+    root: Path,
+    cfg: PrivWardConfig,
+    files: list[DiscoveredFile],
+    scan_id: str,
+    timestamp: datetime,
+) -> list[Finding]:
+    ignore_spec = (
+        PathSpec.from_lines("gitignore", cfg.scanner_overrides.ignore_paths)
+        if cfg.scanner_overrides.ignore_paths
+        else None
+    )
+    declared = _declared_processors(cfg)
+    detected: dict[str, list[tuple[str, str, int]]] = {}
+
+    for item in sorted(files, key=lambda f: f.relative_path):
+        if ignore_spec is not None and ignore_spec.match_file(item.relative_path):
+            continue
+        for proc_key, matched_pkg, line_no in _detect_sdk_hits_in_file(item, root):
+            if _is_processor_declared(proc_key, matched_pkg, declared):
+                continue
+            detected.setdefault(proc_key, []).append((matched_pkg, item.relative_path, line_no))
+
+    findings: list[Finding] = []
+    for proc_key in sorted(detected):
+        refs = detected[proc_key]
+        first_pkg, first_rel, first_line = refs[0]
+        sample_locs = ", ".join(f"{rel}:{ln}" for _, rel, ln in refs[:3])
+        findings.append(
+            _make_pw006_finding(
+                sub_rule_id="PW006-06",
+                rel_path=first_rel,
+                start_line=first_line,
+                title=f"Undeclared analytics/telemetry SDK in inventory: {proc_key}",
+                severity=Severity.LOW,
+                confidence=Confidence.MEDIUM,
+                applicability_status=ApplicabilityStatus.NEEDS_MANUAL_REVIEW,
+                sink_type="code_to_inventory_drift",
+                explanation=(
+                    f"SDK package `{first_pkg}` (processor `{proc_key}`) is imported or listed "
+                    f"in dependencies ({sample_locs}), but `{proc_key}` is not declared in "
+                    "`.privward.yaml` `third_party_processors`. Advisory drift notice only: "
+                    "importing an SDK does NOT prove personal data transmission or legal "
+                    "non-compliance."
+                ),
+                snippet=f"undeclared sdk: {first_pkg} ({sample_locs})",
+                remediation=(
+                    f"Verify whether `{proc_key}` processes personal data. If active, add it to "
+                    "`third_party_processors` in `.privward.yaml` with `sdk_packages` and "
+                    "`dpa_signed` status; otherwise ignore unused paths in `scanner_overrides`."
+                ),
+                symbol_context=proc_key,
+                scan_id=scan_id,
+                timestamp=timestamp,
+            )
+        )
+    return findings
+
+
 class Pw006Validator:
-    """Validates ``.privward.yaml`` presence and completeness (PW006-01 to PW006-05)."""
+    """Validates ``.privward.yaml`` presence, completeness, and SDK drift (PW006-01 to PW006-06)."""
 
     def validate(
         self,
@@ -96,6 +340,7 @@ class Pw006Validator:
         repo_root: Path,
         config_path: Path | None,
         scan_id: str,
+        files: list[DiscoveredFile] | None = None,
     ) -> AdapterResult:
         """Emit advisory PW006 findings for missing or incomplete inventory files."""
         timestamp = datetime.now(UTC)
@@ -256,5 +501,16 @@ class Pw006Validator:
                         timestamp=timestamp,
                     )
                 )
+
+        if files:
+            findings.extend(
+                _check_sdk_drift(
+                    root=root,
+                    cfg=cfg,
+                    files=files,
+                    scan_id=scan_id,
+                    timestamp=timestamp,
+                )
+            )
 
         return AdapterResult(engine=SourceEngine.PRIVWARD_CONFIG, findings=findings)

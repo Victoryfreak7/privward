@@ -136,6 +136,7 @@ def run_scan(
             repo_root=discovery.root,
             config_path=discovery.privacy_config_path,
             scan_id=scan_id,
+            files=discovery.files,
         ),
     ]
 

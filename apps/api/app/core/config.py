@@ -71,6 +71,25 @@ class Settings(BaseSettings):
         repr=False,
         validation_alias="PRIVWARD_GITHUB_WEBHOOK_SECRET",
     )
+    github_oauth_client_id: str | None = Field(
+        default=None,
+        validation_alias="PRIVWARD_GITHUB_OAUTH_CLIENT_ID",
+    )
+    github_oauth_client_secret: str | None = Field(
+        default=None,
+        repr=False,
+        validation_alias="PRIVWARD_GITHUB_OAUTH_CLIENT_SECRET",
+    )
+    github_oauth_redirect_uri: str | None = Field(
+        default=None,
+        validation_alias="PRIVWARD_GITHUB_OAUTH_REDIRECT_URI",
+    )
+    session_ttl_hours: int = Field(
+        default=24,
+        ge=1,
+        le=720,
+        validation_alias="PRIVWARD_SESSION_TTL_HOURS",
+    )
     max_findings_per_scan: int = Field(
         default=1000,
         ge=1,
@@ -97,6 +116,14 @@ class Settings(BaseSettings):
     def is_sqlite(self) -> bool:
         return self.database_url.startswith("sqlite")
 
+    @property
+    def github_oauth_configured(self) -> bool:
+        return bool(
+            self.github_oauth_client_id
+            and self.github_oauth_client_secret
+            and self.github_oauth_redirect_uri
+        )
+
     @field_validator("database_url")
     @classmethod
     def _validate_database_url(cls, value: str) -> str:
@@ -105,9 +132,14 @@ class Settings(BaseSettings):
             raise ValueError("DATABASE_URL must not be empty.")
         return cleaned
 
-    @field_validator("github_webhook_secret")
+    @field_validator(
+        "github_webhook_secret",
+        "github_oauth_client_id",
+        "github_oauth_client_secret",
+        "github_oauth_redirect_uri",
+    )
     @classmethod
-    def _normalize_webhook_secret(cls, value: str | None) -> str | None:
+    def _normalize_optional_secret(cls, value: str | None) -> str | None:
         if value is None:
             return None
         cleaned = value.strip()
@@ -149,6 +181,27 @@ class Settings(BaseSettings):
             if not (is_https or is_dev_localhost):
                 raise ValueError(
                     f"CORS origin must use https:// (or http://localhost in dev), got {origin!r}."
+                )
+        if self.github_oauth_redirect_uri is not None:
+            parsed_redirect = urlparse(self.github_oauth_redirect_uri)
+            redirect_host = parsed_redirect.hostname
+            has_bad_redirect = (
+                parsed_redirect.username is not None
+                or parsed_redirect.password is not None
+                or bool(parsed_redirect.fragment)
+                or not redirect_host
+                or "*" in redirect_host
+            )
+            is_redirect_https = parsed_redirect.scheme == "https"
+            is_redirect_dev_http = (
+                self.environment not in {"staging", "production"}
+                and parsed_redirect.scheme == "http"
+                and redirect_host in {"localhost", "127.0.0.1"}
+            )
+            if has_bad_redirect or not (is_redirect_https or is_redirect_dev_http):
+                raise ValueError(
+                    "PRIVWARD_GITHUB_OAUTH_REDIRECT_URI must use https:// "
+                    "(or http://localhost in dev)."
                 )
         return self
 

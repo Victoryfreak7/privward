@@ -456,5 +456,35 @@ Verification suite after §9.5 polish:
 - `uv run --offline pytest -v`: **`67 passed in 61.77s`** (`+2` new unit tests: `test_deduplicates_caller_expanded_checkov_findings_per_line` and `test_pw002_test_files_are_downgraded_to_info_low`)
 - `uv run --offline python ../../scripts/eval_fixtures.py`: **`13 TP / 0 FP / 0 FN`**, `P=R=F1=1.0`, `exact_line_accuracy=1.0`, `1,307 ms`, `34.33 MiB` RSS (synthetic only).
 
+---
+
+## 10. `PW006-06` Code-to-Inventory Drift & `PW003` Targeted Audit (`2026-12-31`)
+
+### 10.1 `PW006-06` Code-to-Inventory Drift Design & Status
+
+- Implemented in `packages/scanner/privward/scanners/pw006_validator.py` and wired via `orchestrator.py` (`files=discovery.files`):
+  - Detects unambiguous analytics/telemetry SDK imports (`import`/`require`/dynamic `import()`) in Python/JS/TS source files plus runtime dependencies in `package.json` (`dependencies`, `optionalDependencies`, `peerDependencies`; `devDependencies` excluded unless imported) and `pyproject.toml` (`project.dependencies`, `tool.poetry.dependencies`).
+  - Covers `posthog`, `mixpanel`, `segment`, `amplitude`, `clevertap`, and `sentry` SDK package families; matches declared `.privward.yaml` `third_party_processors` entries case-insensitively by `name` or `sdk_packages` (normalizing `-`/`_` and grouping package aliases).
+  - Respects `scanner_overrides.ignore_paths`, skips symlinks and files >1 MiB, skips gracefully when `.privward.yaml` is missing or `processes_personal_data: false`, and ignores prose/links (e.g., `<a href="https://posthog.com">`).
+  - Emits one `LOW`/`MEDIUM`-confidence advisory per undeclared processor with `applicability_status: needs_manual_review` (preserved through `rules/catalogue.py:enrich_findings`). Explicitly states that importing an SDK does **not** prove personal data transmission or legal non-compliance.
+- Unit & integration coverage added in `packages/scanner/tests/test_pw006_validator.py` (`+6` tests: undeclared JS/TS/Py/manifest detection, declared aliases zero-drift, `ignore_paths` & non-import links, missing-config/opt-out skip, symlink skip, and end-to-end `run_scan` wiring).
+
+### 10.2 Targeted `PW003` Rule Additions (`rules/semgrep/pw003_analytics.yaml`)
+
+Added three narrow, low-FP patterns documented in §6.3 (zero repo-specific strings):
+- `PW003-JS-SENTRY-REPLAY-UNMASKED` (`medium`, `needs_runtime_check`): `Sentry.replayIntegration({..., maskAllText: false, ...})` and `maskAllInputs: false`.
+- `PW003-JS-MIXPANEL-IGNORE-DNT` (`low`, `needs_runtime_check`): `mixpanel.init($TOKEN, {..., ignore_dnt: true, ...})`.
+- Added `posthog.identify($ID, {..., $KEY: $VAL, ...})` to `PW003-JS-ANALYTICS-PII` (reusing the strict PII `$KEY` regex).
+
+Verified on warm scratch clones (`0` warnings; `PW003` hits only — no fabricated benchmark precision claimed):
+- `Next-js-Boilerplate`: `1` `PW003` hit (`PW003-JS-SENTRY-REPLAY-UNMASKED` at `src/instrumentation-client.ts:18`).
+- `saas-starter-kit`: `1` `PW003` hit (`PW003-JS-MIXPANEL-IGNORE-DNT` at `pages/_app.tsx:24`).
+- `fief` (`500` files, incl. `posthog.group_identify`), `umami` (`1,874` files), and `taxonomy` (`169` files): `0` `PW003` hits.
+
+### 10.3 Cross-File Taint Roadmap Note (Deferred)
+
+- Opengrep currently runs strictly with `--taint-intrafile`. Cross-file taint propagation (e.g., PII read in a repository module, wrapped in a custom exception or storage helper like `umami/src/lib/storage.ts`, and logged/sent in another file) remains **deferred** beyond MVP — it is not implemented in `0.1.0`, and unlabeled OSS recall remains uncomputed.
+
+
 
 

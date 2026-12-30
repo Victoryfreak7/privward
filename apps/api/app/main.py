@@ -15,6 +15,7 @@ from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
 from app import __version__
 from app.api.v1 import (
+    auth,
     findings,
     health,
     integrations,
@@ -215,6 +216,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         )
 
     app.include_router(health.router)
+    app.include_router(auth.router)
     app.include_router(organizations.router)
     app.include_router(repositories.router)
     app.include_router(scans.router)

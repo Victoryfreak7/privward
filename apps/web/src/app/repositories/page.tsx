@@ -1,6 +1,6 @@
 "use client";
 
-import { Search } from "lucide-react";
+import { GitBranch, Search } from "lucide-react";
 import Link from "next/link";
 import { useMemo, useState } from "react";
 
@@ -9,7 +9,7 @@ import { usePrivWardData } from "@/components/providers";
 import { formatTimestampUtc, shortSha } from "@/lib/format";
 
 export default function RepositoriesPage() {
-  const { repositories, scans, findings } = usePrivWardData();
+  const { mode, repositories, scans, findings } = usePrivWardData();
   const [query, setQuery] = useState("");
 
   const rows = useMemo(() => {
@@ -49,6 +49,32 @@ export default function RepositoriesPage() {
       title="Repositories"
       subtitle="Connected repositories scoped to your authenticated organization"
     >
+      <div className="mb-5 rounded-lg border border-slate-800 bg-[#0e1526] p-4">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-start gap-3">
+            <div className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-md border border-sky-500/30 bg-sky-500/10 text-sky-300">
+              <GitBranch className="h-4 w-4" />
+            </div>
+            <div>
+              <h2 className="text-xs font-semibold text-slate-100">
+                Connect Repository (GitHub App — Read-Only Default)
+              </h2>
+              <p className="mt-0.5 text-[11px] leading-relaxed text-slate-400">
+                {mode === "live"
+                  ? "Review linked GitHub App installations or register repositories through the API. No contents:write permission is requested by default."
+                  : "Offline Preview mode: automated GitHub App onboarding is not active here. Configure a live API or run the GitHub Action inside your own runner to ingest redacted scan reports."}
+              </p>
+            </div>
+          </div>
+          <Link
+            href="/settings#github-app"
+            className="shrink-0 rounded-md border border-slate-700 bg-slate-900 px-3 py-1.5 text-xs font-medium text-slate-200 hover:border-sky-500/50 hover:text-sky-300"
+          >
+            View GitHub App Status
+          </Link>
+        </div>
+      </div>
+
       <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
         <div className="relative w-full max-w-sm">
           <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-slate-500" />
