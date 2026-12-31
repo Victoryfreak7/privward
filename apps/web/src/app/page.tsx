@@ -1,48 +1,40 @@
-import {
-  ArrowRight,
-  Check,
-  Code2,
-  FileSearch,
-  GitPullRequest,
-  Scale,
-  ShieldCheck,
-  Terminal,
-} from "lucide-react";
+import { ArrowDown, ArrowRight, Check } from "lucide-react";
 import Link from "next/link";
 
 import { CopyButton } from "@/components/copy-button";
 import { PrivWardLogo } from "@/components/logo";
+import { ScrollToTopButton } from "@/components/scroll-top";
 import { EVALUATION_ROWS, GITHUB_ACTION_YAML } from "@/lib/sample-data";
 
 const DPDP_MILESTONES = [
   {
     phase: "Phase 1",
-    date: "Nov 13, 2025",
+    date: "2025 / 11 / 13",
     notification: "G.S.R. 843(E) – 845(E)",
     scope: "DPDP Act definitions, DPBI establishment & composition; Rules 1, 2, 17–21",
     status: "In force",
-    tone: "text-emerald-300 border-emerald-500/35 bg-emerald-500/10",
+    active: true,
   },
   {
     phase: "Phase 2",
-    date: "Nov 13, 2026",
+    date: "2026 / 11 / 13",
     notification: "G.S.R. 843(E) / 846(E)",
     scope: "Consent Manager registration & oversight (s.6(9), s.27(1)(d); Rule 4)",
     status: "In force",
-    tone: "text-emerald-300 border-emerald-500/35 bg-emerald-500/10",
+    active: true,
   },
   {
     phase: "Phase 3",
-    date: "May 13, 2027",
+    date: "2027 / 05 / 13",
     notification: "G.S.R. 843(E) / 846(E)",
     scope:
       "Core Data Fiduciary duties & rights: s.3–17 (incl. s.8 & s.12), penalties s.28–34; Rules 3, 5–16, 22–23",
     status: "~4.5 months away",
-    tone: "text-amber-300 border-amber-500/35 bg-amber-500/10",
+    active: false,
   },
 ] as const;
 
-const PROBLEMS = [
+const GAP_ITEMS = [
   {
     title: "Generic SAST misses privacy context",
     body: "Standard scanners catch SQLi or XSS, not whether an auth handler logs a user's phone number, dumps profiles into localStorage, or forwards emails to analytics SDKs.",
@@ -61,340 +53,368 @@ const PROBLEMS = [
   },
 ] as const;
 
+const STEPS = [
+  {
+    index: "01",
+    title: "Local or runner scan",
+    tag: "PW001–PW006 / OFFLINE",
+    body: "Orchestrates Opengrep (PW001–PW003), Checkov (PW004), Gitleaks (PW005), and the .privward.yaml validator (PW006) with strict evidence redaction.",
+  },
+  {
+    index: "02",
+    title: "Versioned DPDP mapping",
+    tag: "CATALOGUE / v2026.12.1",
+    body: "Attaches separate version-controlled engineering references with official MeitY PDF SHA-256 digests, effective dates, commencement status, and certainty levels.",
+  },
+  {
+    index: "03",
+    title: "Verified fix preview",
+    tag: "DIFF / RESCAN / NO AUTO-MERGE",
+    body: "Applies proposed diffs in a disposable temp workspace, runs syntax checks/tests, and rescans. Marks verified_resolved only when the finding disappears with zero regressions.",
+  },
+] as const;
+
 export default function LandingPage() {
   return (
-    <div className="min-h-screen bg-[#080d18] text-slate-100">
-      {/* Top nav */}
-      <header className="sticky top-0 z-30 border-b border-slate-800/80 bg-[#080d18]/90 backdrop-blur">
-        <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-4 sm:px-6">
-          <Link href="/" className="flex items-center gap-2.5">
-            <PrivWardLogo className="h-7 w-7" />
-            <span className="text-base font-semibold tracking-tight text-slate-100">
-              PrivWard
-            </span>
-          </Link>
-          <nav className="hidden items-center gap-6 text-sm text-slate-400 md:flex">
-            <a href="#how-it-works" className="hover:text-slate-100">
-              How it works
-            </a>
-            <a href="#dpdp-timeline" className="hover:text-slate-100">
-              May 2027 DPDP
-            </a>
-            <a href="#benchmarks" className="hover:text-slate-100">
-              Benchmarks
-            </a>
-            <a href="#pricing" className="hover:text-slate-100">
-              Pricing
-            </a>
-          </nav>
-          <div className="flex items-center gap-2.5">
+    <div className="min-h-screen px-4 pb-12 sm:px-6 lg:px-[50px]">
+      <div className="mx-auto max-w-[1340px]">
+        {/* Header — atmospheric overlay style */}
+        <header className="flex flex-wrap items-start justify-between gap-6 py-8 lg:py-10">
+          <div className="flex flex-wrap items-center gap-x-10 gap-y-4">
             <Link
-              href="/login"
-              className="hidden rounded-md border border-slate-800 px-3 py-1.5 text-xs font-medium text-slate-300 hover:border-slate-600 hover:text-slate-100 sm:inline-flex"
+              href="/"
+              className="flex h-[56px] w-[56px] shrink-0 items-center justify-center text-white transition-transform hover:scale-105 lg:h-[71px] lg:w-[71px]"
+              aria-label="PrivWard home"
             >
-              Sign in
+              <PrivWardLogo className="h-full w-full" />
             </Link>
-            <Link
-              href="/findings"
-              className="hidden rounded-md border border-slate-700 bg-slate-900 px-3 py-1.5 text-xs font-medium text-slate-200 hover:border-slate-500 hover:bg-slate-800 sm:inline-flex"
+            <nav
+              className="flex flex-wrap items-center gap-x-7 gap-y-3 text-[15px] font-medium text-white lg:gap-x-12 lg:text-[17px]"
+              aria-label="Primary navigation"
             >
-              Preview Findings
-            </Link>
-            <Link
-              href="/dashboard"
-              className="inline-flex items-center gap-1.5 rounded-md bg-emerald-600 px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-emerald-500"
-            >
-              Open Dashboard
-              <ArrowRight className="h-3.5 w-3.5" />
-            </Link>
-          </div>
-        </div>
-      </header>
-
-      <main>
-        {/* Hero */}
-        <section className="border-b border-slate-800/80 px-4 py-16 sm:px-6 sm:py-24">
-          <div className="mx-auto max-w-6xl">
-            <div className="inline-flex items-center gap-2 rounded-full border border-amber-500/30 bg-amber-500/10 px-3 py-1 text-xs font-medium text-amber-300">
-              <Scale className="h-3.5 w-3.5" />
-              DPDP Phase 3 obligations commence May 13, 2027
-            </div>
-            <h1 className="mt-6 max-w-3xl text-3xl font-semibold tracking-tight text-slate-50 sm:text-5xl sm:leading-[1.12]">
-              Privacy and security checks that developers can actually fix.
-            </h1>
-            <p className="mt-5 max-w-2xl text-base leading-relaxed text-slate-400 sm:text-lg">
-              Scan Python/FastAPI, JS/TS/Next.js, Terraform AWS IaC, secrets, and{" "}
-              <code className="rounded bg-slate-900 px-1.5 py-0.5 font-mono text-sm text-slate-200">
-                .privward.yaml
-              </code>{" "}
-              inside your own machine or GitHub runner. Map technical findings to
-              versioned DPDP engineering references and review verified diffs before
-              merging.
-            </p>
-            <div className="mt-8 flex flex-wrap items-center gap-3">
-              <Link
-                href="/dashboard"
-                className="inline-flex items-center gap-2 rounded-md bg-emerald-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-emerald-500"
-              >
-                Explore Offline Preview
-                <ArrowRight className="h-4 w-4" />
-              </Link>
-              <a
-                href="#github-action"
-                className="inline-flex items-center gap-2 rounded-md border border-slate-700 bg-slate-900 px-5 py-2.5 text-sm font-medium text-slate-200 hover:border-slate-500 hover:bg-slate-800"
-              >
-                <Terminal className="h-4 w-4 text-slate-400" />
-                Add GitHub Action
+              <a href="#gap" className="inspiro-link">
+                Why PrivWard
               </a>
-            </div>
-            <p className="mt-6 max-w-2xl text-xs text-slate-500">
-              Engineering tool only —{" "}
-              <span className="text-slate-400">
-                NOT legal advice or DPDP compliance certification.
-              </span>{" "}
-              Code stays in your environment by default; hosted SaaS control plane
-              ingests only normalized, redacted findings metadata.
-            </p>
+              <a href="#how-it-works" className="inspiro-link">
+                How it works
+              </a>
+              <a href="#dpdp-timeline" className="inspiro-link">
+                DPDP 2027
+              </a>
+              <a href="#benchmarks" className="inspiro-link">
+                Benchmarks
+              </a>
+              <a href="#pricing" className="inspiro-link">
+                Pricing
+              </a>
+              <Link href="/login" className="inspiro-link text-[#9eff00]">
+                Sign in
+              </Link>
+            </nav>
           </div>
-        </section>
 
-        {/* Problem */}
-        <section className="border-b border-slate-800/80 bg-[#0b1120] px-4 py-16 sm:px-6">
-          <div className="mx-auto max-w-6xl">
-            <h2 className="text-xl font-semibold tracking-tight text-slate-100 sm:text-2xl">
-              Built for the gap between SAST and compliance checklists
-            </h2>
-            <p className="mt-2 max-w-2xl text-sm text-slate-400">
-              Designed first for 5–50 developer Indian SaaS startups and software
-              agencies preparing codebases ahead of May 2027.
-            </p>
-            <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-              {PROBLEMS.map((item) => (
+          <div
+            className="inspiro-display hidden select-none text-right text-[64px] text-[#9eff00] md:block lg:text-[108px]"
+            aria-label="2027 DPDP enforcement year"
+          >
+            (20/
+            <br />
+            27)
+          </div>
+        </header>
+
+        <main className="space-y-8 lg:space-y-12">
+          {/* Hero — oversized neon lime headline + dark editorial column */}
+          <section className="grid gap-10 pb-8 pt-6 lg:grid-cols-12 lg:items-end lg:pb-16 lg:pt-12">
+            <div className="lg:col-span-8">
+              <p className="mb-5 font-mono text-xs uppercase tracking-[0.18em] text-white/80">
+                SAST / IaC / SECRETS / DPDP RULES 2025
+              </p>
+              <h1 className="inspiro-display text-[clamp(3.2rem,9.2vw,8.6rem)] uppercase text-[#9eff00]">
+                Privacy
+                <br />
+                Checks You
+                <br />
+                Can Fix.
+              </h1>
+            </div>
+
+            <div className="lg:col-span-4 lg:pb-2">
+              <div className="inspiro-card-dark p-6 sm:p-8">
+                <h2 className="inspiro-heading text-xl text-white sm:text-2xl">
+                  DPDP Phase 3 begins May 13, 2027.
+                </h2>
+                <div className="inspiro-divider-dark my-5 border-t" />
+                <p className="text-[15px] leading-[1.6] text-[#a6a9b6]">
+                  Scan Python/FastAPI, JS/TS/Next.js, Terraform AWS IaC, secrets,
+                  and{" "}
+                  <code className="font-mono text-xs text-white">
+                    .privward.yaml
+                  </code>{" "}
+                  locally or inside your own GitHub runner. Review verified diffs
+                  before merging.
+                </p>
+                <div className="mt-6 flex flex-wrap items-center gap-x-6 gap-y-3 text-sm font-semibold">
+                  <Link
+                    href="/dashboard"
+                    className="inline-flex items-center gap-2 rounded-full bg-[#9eff00] px-5 py-2.5 text-[#11131a] transition hover:bg-[#b5ff3b]"
+                  >
+                    Open Dashboard
+                    <ArrowRight className="h-4 w-4" />
+                  </Link>
+                  <a href="#github-action" className="inspiro-link text-white">
+                    Scroll to Action
+                    <ArrowDown className="h-3.5 w-3.5" />
+                  </a>
+                </div>
+                <p className="mt-5 text-[11px] leading-relaxed text-[#989aa6]">
+                  Engineering tool only — not legal advice or DPDP compliance
+                  certification.
+                </p>
+              </div>
+            </div>
+          </section>
+
+          {/* Section 1 — Dark card: The Gap */}
+          <section id="gap" className="inspiro-card-dark px-6 py-12 sm:px-10 sm:py-16 lg:py-20">
+            <div className="mb-10 flex flex-wrap items-end justify-between gap-4">
+              <h2 className="inspiro-heading text-[clamp(2rem,4.8vw,4rem)] uppercase text-white">
+                Built For The Gap
+              </h2>
+              <p className="font-mono text-xs uppercase tracking-[0.14em] text-[#989aa6]">
+                5–50 Devs / Indian SaaS / Agencies
+              </p>
+            </div>
+            <div>
+              {GAP_ITEMS.map((item) => (
                 <div
                   key={item.title}
-                  className="rounded-lg border border-slate-800 bg-[#0e1526] p-5"
+                  className="inspiro-divider-dark grid gap-4 border-t py-8 sm:py-10 md:grid-cols-2 md:gap-8"
                 >
-                  <h3 className="text-sm font-semibold text-slate-100">
+                  <h3 className="inspiro-heading text-2xl text-[#9eff00] sm:text-3xl">
                     {item.title}
                   </h3>
-                  <p className="mt-2 text-xs leading-relaxed text-slate-400">
+                  <p className="text-[15px] leading-[1.6] text-[#a6a9b6] sm:text-base">
                     {item.body}
                   </p>
                 </div>
               ))}
             </div>
-          </div>
-        </section>
+          </section>
 
-        {/* How it works */}
-        <section id="how-it-works" className="border-b border-slate-800/80 px-4 py-16 sm:px-6">
-          <div className="mx-auto max-w-6xl">
-            <h2 className="text-xl font-semibold tracking-tight text-slate-100 sm:text-2xl">
-              How it works
-            </h2>
-            <div className="mt-8 grid gap-5 md:grid-cols-3">
-              <div className="rounded-lg border border-slate-800 bg-[#0e1526] p-6">
-                <div className="flex h-9 w-9 items-center justify-center rounded-md border border-emerald-500/30 bg-emerald-500/10 text-emerald-300">
-                  <Code2 className="h-4 w-4" />
-                </div>
-                <p className="mt-4 font-mono text-[11px] text-emerald-400">STEP 01</p>
-                <h3 className="mt-1 text-base font-semibold text-slate-100">
-                  Local or runner scan
-                </h3>
-                <p className="mt-2 text-sm leading-relaxed text-slate-400">
-                  Orchestrates Opengrep (<span className="font-mono text-xs text-slate-300">PW001–PW003</span>),
-                  Checkov (<span className="font-mono text-xs text-slate-300">PW004</span>),
-                  Gitleaks (<span className="font-mono text-xs text-slate-300">PW005</span>),
-                  and the <span className="font-mono text-xs text-slate-300">.privward.yaml</span>{" "}
-                  validator (<span className="font-mono text-xs text-slate-300">PW006</span>)
-                  with strict evidence redaction.
+          {/* Section 2 — Light card: How It Works */}
+          <section
+            id="how-it-works"
+            className="inspiro-card-light px-6 py-12 sm:px-10 sm:py-16 lg:py-20"
+          >
+            <div className="grid gap-10 lg:grid-cols-12">
+              <div className="lg:col-span-5">
+                <p className="font-mono text-xs uppercase tracking-[0.16em] text-[#5c5f6a]">
+                  WORKFLOW / 03 STEPS
                 </p>
+                <p className="mt-4 text-sm leading-relaxed text-[#5c5f6a]">
+                  Every finding stays local or inside your runner unless you
+                  explicitly opt into redacted metadata ingestion or BYO-key AI
+                  remediation.
+                </p>
+                <Link
+                  href="/findings"
+                  className="inspiro-link mt-6 text-sm font-semibold text-[#11131a]"
+                >
+                  Inspect sample findings
+                  <ArrowRight className="h-4 w-4" />
+                </Link>
               </div>
-              <div className="rounded-lg border border-slate-800 bg-[#0e1526] p-6">
-                <div className="flex h-9 w-9 items-center justify-center rounded-md border border-sky-500/30 bg-sky-500/10 text-sky-300">
-                  <FileSearch className="h-4 w-4" />
-                </div>
-                <p className="mt-4 font-mono text-[11px] text-sky-400">STEP 02</p>
-                <h3 className="mt-1 text-base font-semibold text-slate-100">
-                  Versioned DPDP mapping
-                </h3>
-                <p className="mt-2 text-sm leading-relaxed text-slate-400">
-                  Attaches separate version-controlled engineering references
-                  (<span className="font-mono text-xs text-slate-300">v2026.12.1</span>)
-                  with official Gazette citations, effective dates, commencement
-                  status, and certainty levels.
-                </p>
-              </div>
-              <div className="rounded-lg border border-slate-800 bg-[#0e1526] p-6">
-                <div className="flex h-9 w-9 items-center justify-center rounded-md border border-amber-500/30 bg-amber-500/10 text-amber-300">
-                  <GitPullRequest className="h-4 w-4" />
-                </div>
-                <p className="mt-4 font-mono text-[11px] text-amber-400">STEP 03</p>
-                <h3 className="mt-1 text-base font-semibold text-slate-100">
-                  Verified fix preview
-                </h3>
-                <p className="mt-2 text-sm leading-relaxed text-slate-400">
-                  Applies proposed diffs in a disposable temp workspace, runs syntax
-                  checks/tests, and rescans. Marks{" "}
-                  <span className="font-mono text-xs text-emerald-300">
-                    verified_resolved
-                  </span>{" "}
-                  only when the finding disappears with zero regressions. Never auto-merges.
-                </p>
+              <div className="lg:col-span-7">
+                <h2 className="inspiro-heading text-[clamp(2rem,4vw,3.5rem)] text-[#11131a]">
+                  Find real issues, map statutory context, verify every patch before review.
+                </h2>
               </div>
             </div>
-          </div>
-        </section>
 
-        {/* GitHub Action YAML */}
-        <section
-          id="github-action"
-          className="border-b border-slate-800/80 bg-[#0b1120] px-4 py-16 sm:px-6"
-        >
-          <div className="mx-auto grid max-w-6xl gap-8 lg:grid-cols-12 lg:items-start">
-            <div className="lg:col-span-5">
-              <h2 className="text-xl font-semibold tracking-tight text-slate-100 sm:text-2xl">
-                Drop into pull requests in 30 lines
+            <div className="mt-14">
+              {STEPS.map((step) => (
+                <div
+                  key={step.index}
+                  className="inspiro-divider-light grid gap-4 border-t py-8 sm:py-10 md:grid-cols-12 md:items-baseline"
+                >
+                  <span className="font-mono text-sm font-semibold text-[#5c5f6a] md:col-span-2">
+                    ({step.index})
+                  </span>
+                  <div className="md:col-span-4">
+                    <h3 className="inspiro-heading text-2xl text-[#11131a] sm:text-3xl">
+                      {step.title}
+                    </h3>
+                    <p className="mt-1 font-mono text-[11px] uppercase tracking-wider text-[#5c5f6a]">
+                      {step.tag}
+                    </p>
+                  </div>
+                  <p className="text-[15px] leading-[1.6] text-[#454852] md:col-span-6">
+                    {step.body}
+                  </p>
+                </div>
+              ))}
+            </div>
+          </section>
+
+          {/* Section 3 — Dark card: GitHub Action */}
+          <section
+            id="github-action"
+            className="inspiro-card-dark px-6 py-12 sm:px-10 sm:py-16 lg:py-20"
+          >
+            <div className="grid gap-10 lg:grid-cols-12 lg:items-start">
+              <div className="lg:col-span-5">
+                <p className="font-mono text-xs uppercase tracking-[0.16em] text-[#9eff00]">
+                  CI / PULL REQUESTS / SARIF 2.1.0
+                </p>
+                <h2 className="inspiro-heading mt-4 text-[clamp(2rem,4.2vw,3.6rem)] uppercase text-white">
+                  Drop Into PRs In 30 Lines
+                </h2>
+                <p className="mt-5 text-[15px] leading-[1.6] text-[#a6a9b6]">
+                  Runs inside GitHub&apos;s runner with no external code upload.
+                  Emits SARIF 2.1.0 directly to GitHub Code Scanning and fails
+                  only when findings exceed your chosen{" "}
+                  <code className="font-mono text-xs text-white">fail-on</code>{" "}
+                  threshold.
+                </p>
+                <ul className="inspiro-divider-dark mt-8 divide-y border-y text-sm text-neutral-200">
+                  <li className="py-3.5">
+                    <span className="mr-2 text-[#9eff00]">/</span>
+                    Redacted snippets only in SARIF, JSON, and Markdown
+                  </li>
+                  <li className="py-3.5">
+                    <span className="mr-2 text-[#9eff00]">/</span>
+                    No LLM API key required for deterministic scans
+                  </li>
+                  <li className="py-3.5">
+                    <span className="mr-2 text-[#9eff00]">/</span>
+                    Hardened container smoke-tested with{" "}
+                    <code className="font-mono text-xs text-white">
+                      --network=none
+                    </code>
+                  </li>
+                </ul>
+              </div>
+              <div className="overflow-hidden rounded-[20px] border border-[#2d303c] bg-[#0a0b10] lg:col-span-7">
+                <div className="flex items-center justify-between border-b border-[#2d303c] px-5 py-3.5">
+                  <span className="font-mono text-xs text-[#a6a9b6]">
+                    .github/workflows/privward.yml
+                  </span>
+                  <CopyButton value={GITHUB_ACTION_YAML} label="Copy YAML" />
+                </div>
+                <pre className="overflow-x-auto p-5 font-mono text-xs leading-6 text-neutral-200">
+                  <code>{GITHUB_ACTION_YAML}</code>
+                </pre>
+              </div>
+            </div>
+          </section>
+
+          {/* Section 4 — Light card: DPDP Timeline */}
+          <section
+            id="dpdp-timeline"
+            className="inspiro-card-light px-6 py-12 sm:px-10 sm:py-16 lg:py-20"
+          >
+            <div className="mb-10 flex flex-wrap items-end justify-between gap-4">
+              <h2 className="inspiro-heading text-[clamp(2rem,4.5vw,3.8rem)] uppercase text-[#11131a]">
+                DPDP Timeline
               </h2>
-              <p className="mt-3 text-sm leading-relaxed text-slate-400">
-                Runs inside GitHub&apos;s runner with no external code upload. Emits
-                SARIF 2.1.0 directly to GitHub Code Scanning plus a PR summary
-                report, failing only when findings exceed your chosen{" "}
-                <code className="rounded bg-slate-900 px-1 py-0.5 font-mono text-xs text-slate-200">
-                  fail-on
-                </code>{" "}
-                threshold.
+              <p className="max-w-md text-xs leading-relaxed text-[#5c5f6a]">
+                Verified primary MeitY Gazette PDFs recorded in{" "}
+                <code className="font-mono text-[#11131a]">
+                  rules/dpdp/sources.yaml
+                </code>
+                . Qualified Indian counsel review remains pending before commercial claims.
               </p>
-              <ul className="mt-5 space-y-2.5 text-sm text-slate-300">
-                <li className="flex items-start gap-2">
-                  <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-emerald-400" />
-                  <span>Redacted snippets only in SARIF, JSON, and Markdown</span>
-                </li>
-                <li className="flex items-start gap-2">
-                  <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-emerald-400" />
-                  <span>No LLM API key required for deterministic scans</span>
-                </li>
-                <li className="flex items-start gap-2">
-                  <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-emerald-400" />
-                  <span>Hardened container smoke-tested with <code className="font-mono text-xs">--network=none</code></span>
-                </li>
-              </ul>
             </div>
-            <div className="overflow-hidden rounded-lg border border-slate-800 bg-[#070b14] lg:col-span-7">
-              <div className="flex items-center justify-between border-b border-slate-800 bg-slate-900/60 px-4 py-2.5">
-                <span className="font-mono text-xs text-slate-400">
-                  .github/workflows/privward.yml
-                </span>
-                <CopyButton value={GITHUB_ACTION_YAML} label="Copy YAML" />
+            <div>
+              {DPDP_MILESTONES.map((row) => (
+                <div
+                  key={row.phase}
+                  className="inspiro-divider-light grid gap-4 border-t py-8 sm:py-10 md:grid-cols-12 md:items-start"
+                >
+                  <div className="md:col-span-4">
+                    <h3 className="inspiro-heading text-3xl text-[#11131a] sm:text-4xl">
+                      {row.phase}
+                    </h3>
+                    <p className="mt-1 font-mono text-xs text-[#5c5f6a]">
+                      {row.notification}
+                    </p>
+                  </div>
+                  <p className="text-[15px] leading-[1.6] text-[#454852] md:col-span-5">
+                    {row.scope}
+                  </p>
+                  <div className="md:col-span-3 md:text-right">
+                    <p className="font-mono text-sm font-semibold text-[#11131a]">
+                      {row.date}
+                    </p>
+                    <span
+                      className={`mt-2 inline-flex rounded-full px-3 py-1 text-[11px] font-semibold uppercase tracking-wide ${
+                        row.active
+                          ? "bg-[#11131a] text-[#9eff00]"
+                          : "bg-[#9eff00] text-[#11131a]"
+                      }`}
+                    >
+                      {row.status}
+                    </span>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </section>
+
+          {/* Section 5 — Dark card: Honest Benchmarks */}
+          <section
+            id="benchmarks"
+            className="inspiro-card-dark px-6 py-12 sm:px-10 sm:py-16 lg:py-20"
+          >
+            <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
+              <div>
+                <p className="font-mono text-xs uppercase tracking-[0.16em] text-[#9eff00]">
+                  MEASURED / docs/EVALUATION.md
+                </p>
+                <h2 className="inspiro-heading mt-3 text-[clamp(2rem,4.2vw,3.6rem)] uppercase text-white">
+                  Honest Benchmarks
+                </h2>
               </div>
-              <pre className="overflow-x-auto p-4 font-mono text-xs leading-6 text-slate-200">
-                <code>{GITHUB_ACTION_YAML}</code>
-              </pre>
+              <p className="max-w-md text-xs leading-relaxed text-[#a6a9b6]">
+                Synthetic fixture accuracy is separated from small real-world OSS
+                corpora. Unlabeled recall is never extrapolated.
+              </p>
             </div>
-          </div>
-        </section>
-
-        {/* May 13, 2027 DPDP context */}
-        <section id="dpdp-timeline" className="border-b border-slate-800/80 px-4 py-16 sm:px-6">
-          <div className="mx-auto max-w-6xl">
-            <h2 className="text-xl font-semibold tracking-tight text-slate-100 sm:text-2xl">
-              India DPDP phased commencement timeline
-            </h2>
-            <p className="mt-2 max-w-2xl text-sm text-slate-400">
-              Engineering readiness context as of December 29, 2026. Primary Gazette
-              PDF hashes are tracked in{" "}
-              <code className="rounded bg-slate-900 px-1 py-0.5 font-mono text-xs text-slate-300">
-                rules/dpdp/sources.yaml
-              </code>{" "}
-              and counsel review remains pending before commercial compliance claims.
-            </p>
-            <div className="mt-6 overflow-x-auto rounded-lg border border-slate-800 bg-[#0e1526]">
-              <table className="w-full text-left text-sm">
-                <thead className="border-b border-slate-800 bg-slate-900/70 text-[11px] uppercase tracking-wider text-slate-400">
-                  <tr>
-                    <th className="px-4 py-3 font-medium">Phase</th>
-                    <th className="px-4 py-3 font-medium">Effective Date</th>
-                    <th className="px-4 py-3 font-medium">Notification</th>
-                    <th className="px-4 py-3 font-medium">Scope</th>
-                    <th className="px-4 py-3 font-medium">Status</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-800/80 text-xs">
-                  {DPDP_MILESTONES.map((row) => (
-                    <tr key={row.phase}>
-                      <td className="px-4 py-3 font-medium text-slate-100 whitespace-nowrap">
-                        {row.phase}
-                      </td>
-                      <td className="px-4 py-3 font-mono text-slate-200 whitespace-nowrap">
-                        {row.date}
-                      </td>
-                      <td className="px-4 py-3 font-mono text-slate-400 whitespace-nowrap">
-                        {row.notification}
-                      </td>
-                      <td className="px-4 py-3 text-slate-300">{row.scope}</td>
-                      <td className="px-4 py-3 whitespace-nowrap">
-                        <span
-                          className={`inline-flex rounded border px-2 py-0.5 text-[11px] font-medium ${row.tone}`}
-                        >
-                          {row.status}
-                        </span>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </div>
-        </section>
-
-        {/* Honest measured benchmarks */}
-        <section
-          id="benchmarks"
-          className="border-b border-slate-800/80 bg-[#0b1120] px-4 py-16 sm:px-6"
-        >
-          <div className="mx-auto max-w-6xl">
-            <h2 className="text-xl font-semibold tracking-tight text-slate-100 sm:text-2xl">
-              Honest measured benchmarks (docs/EVALUATION.md)
-            </h2>
-            <p className="mt-2 max-w-3xl text-sm text-slate-400">
-              We separate synthetic fixture accuracy from small real-world OSS
-              corpora and never extrapolate unlabeled recall. Scanned on 2026-12-29
-              with Opengrep 2.2.0, Gitleaks 8.30.1, and Checkov 3.4.20.
-            </p>
-            <div className="mt-6 overflow-x-auto rounded-lg border border-slate-800 bg-[#0e1526]">
+            <div className="overflow-x-auto border-y border-[#4f4f4f]">
               <table className="w-full text-left text-xs">
-                <thead className="border-b border-slate-800 bg-slate-900/70 text-[11px] uppercase tracking-wider text-slate-400">
+                <thead className="border-b border-[#4f4f4f] text-[11px] uppercase tracking-wider text-[#989aa6]">
                   <tr>
-                    <th className="px-4 py-3 font-medium">Cohort</th>
-                    <th className="px-4 py-3 font-medium">Scope</th>
-                    <th className="px-4 py-3 font-medium">Wall Time</th>
-                    <th className="px-4 py-3 font-medium">Findings</th>
-                    <th className="px-4 py-3 font-medium">Measured Precision</th>
-                    <th className="px-4 py-3 font-medium">Recall</th>
+                    <th className="py-4 pr-4 font-medium">Cohort</th>
+                    <th className="px-4 py-4 font-medium">Scope</th>
+                    <th className="px-4 py-4 font-medium">Wall Time</th>
+                    <th className="px-4 py-4 font-medium">Findings</th>
+                    <th className="px-4 py-4 font-medium">Precision</th>
+                    <th className="py-4 pl-4 font-medium">Recall</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-800/80">
+                <tbody className="divide-y divide-[#2f323d]">
                   {EVALUATION_ROWS.map((row) => (
                     <tr key={row.cohort} className="align-top">
-                      <td className="px-4 py-3 font-medium text-slate-100 whitespace-nowrap">
+                      <td className="whitespace-nowrap py-4 pr-4 font-semibold text-white">
                         {row.cohort}
                       </td>
-                      <td className="px-4 py-3 text-slate-400">
+                      <td className="px-4 py-4 text-[#a6a9b6]">
                         <div>{row.detail}</div>
-                        <div className="mt-0.5 font-mono text-[11px] text-slate-500">
+                        <div className="mt-0.5 font-mono text-[11px] text-[#8d909e]">
                           {row.files}
                         </div>
                       </td>
-                      <td className="px-4 py-3 font-mono text-slate-300 whitespace-nowrap">
+                      <td className="whitespace-nowrap px-4 py-4 font-mono text-neutral-200">
                         {row.duration}
                       </td>
-                      <td className="px-4 py-3 font-mono text-slate-200 whitespace-nowrap">
+                      <td className="whitespace-nowrap px-4 py-4 font-mono text-white">
                         {row.pw001_003}
                       </td>
-                      <td className="px-4 py-3 font-medium text-slate-100 whitespace-nowrap">
+                      <td className="whitespace-nowrap px-4 py-4 font-semibold text-[#9eff00]">
                         {row.precision}
                       </td>
-                      <td className="px-4 py-3 text-slate-400 whitespace-nowrap">
+                      <td className="whitespace-nowrap py-4 pl-4 text-[#a6a9b6]">
                         {row.recallNote}
                       </td>
                     </tr>
@@ -402,135 +422,167 @@ export default function LandingPage() {
                 </tbody>
               </table>
             </div>
-            <p className="mt-3 text-xs leading-relaxed text-slate-500">
-              *Caution: <span className="font-mono text-slate-400">2/2 (100.0%)</span>{" "}
+            <p className="mt-5 text-xs leading-relaxed text-[#989aa6]">
+              *Caution: <span className="font-mono text-white">2/2 (100.0%)</span>{" "}
               after fixing the 4 false positives found in the 8-repo cohort is an{" "}
-              <strong className="text-slate-300">in-sample</strong> result on a very
-              small sample — not proof of 100% real-world precision. On the 5 unseen
-              out-of-sample repos, apps yielded 0 <span className="font-mono">PW001–PW003</span>{" "}
-              hits (<span className="font-mono">N/A 0/0</span> positive precision),
-              and Terraform modules surfaced 54 <span className="font-mono">PW004</span>{" "}
-              findings (18 <span className="font-mono">CKV_TF_1</span> example pinning checks).
-              <span className="font-mono"> PW005</span> Gitleaks matches were 100% redacted
-              (27/27 in-sample, 3/3 out-of-sample). After §9 single-directory Checkov
-              staging, IaC scan time dropped from 286,997 ms to 87,091 ms (3.31× faster,
-              <span className="font-mono"> CKV_TF_1</span> 18→0), while exposing a
-              caller-expansion duplication trade-off (54→532 raw records across 51 unique
-              locations). <span className="font-mono">PW006</span> missing-manifest
-              advisories are excluded from code-rule precision.
+              <strong className="text-white">in-sample</strong> result on a very
+              small sample — not proof of 100% real-world precision. On the 5
+              unseen out-of-sample repos, apps yielded 0{" "}
+              <span className="font-mono">PW001–PW003</span> hits, and Terraform
+              modules dropped from 286,997 ms to 87,091 ms (3.31× faster) after
+              single-directory Checkov staging, with{" "}
+              <span className="font-mono">PW004</span> dedup reducing 532 raw
+              records to 51 unique locations.
             </p>
-          </div>
-        </section>
+          </section>
 
-        {/* Provisional pricing */}
-        <section id="pricing" className="border-b border-slate-800/80 px-4 py-16 sm:px-6">
-          <div className="mx-auto max-w-6xl">
-            <div className="flex flex-wrap items-center gap-3">
-              <h2 className="text-xl font-semibold tracking-tight text-slate-100 sm:text-2xl">
-                Open-core vs. Hosted SaaS
+          {/* Section 6 — Light card: Open-core vs SaaS */}
+          <section
+            id="pricing"
+            className="inspiro-card-light px-6 py-12 sm:px-10 sm:py-16 lg:py-20"
+          >
+            <div className="mb-10 flex flex-wrap items-end justify-between gap-4">
+              <h2 className="inspiro-heading text-[clamp(2rem,4.5vw,3.8rem)] uppercase text-[#11131a]">
+                Open-Core / SaaS
               </h2>
-              <span className="rounded border border-amber-500/35 bg-amber-500/10 px-2 py-0.5 text-[11px] font-medium text-amber-300">
+              <span className="rounded-full bg-[#11131a] px-3.5 py-1.5 text-[11px] font-semibold uppercase tracking-wide text-[#9eff00]">
                 Provisional sketch — not live billing
               </span>
             </div>
-            <p className="mt-2 max-w-2xl text-sm text-slate-400">
-              Pricing tiers are provisional concepts to test with early Indian SaaS
-              teams; no payments are active in v0.1.
-            </p>
-            <div className="mt-8 grid gap-5 md:grid-cols-3">
-              <div className="flex flex-col rounded-lg border border-slate-800 bg-[#0e1526] p-6">
-                <h3 className="text-sm font-semibold text-slate-100">
-                  Community (Open Core)
-                </h3>
-                <p className="mt-2 text-2xl font-semibold text-slate-50">
-                  ₹0 <span className="text-xs font-normal text-slate-400">/ Apache-2.0</span>
+            <div className="grid gap-6 md:grid-cols-3">
+              <div className="flex flex-col rounded-[22px] border border-[#e0e0e0] p-7">
+                <p className="font-mono text-xs uppercase tracking-wider text-[#5c5f6a]">
+                  01 / Community
                 </p>
-                <p className="mt-2 text-xs text-slate-400">
-                  Local CLI and GitHub Action running entirely on your machine or runner.
+                <p className="inspiro-heading mt-4 text-4xl text-[#11131a]">
+                  ₹0
                 </p>
-                <ul className="mt-5 flex-1 space-y-2 text-xs text-slate-300">
+                <p className="mt-1 text-xs text-[#5c5f6a]">Apache-2.0 open source</p>
+                <div className="inspiro-divider-light my-6 border-t" />
+                <ul className="flex-1 space-y-3 text-sm text-[#353740]">
                   <li className="flex gap-2">
-                    <Check className="h-3.5 w-3.5 shrink-0 text-emerald-400" />
-                    Rules PW001–PW006 &amp; DPDP catalogue v2026.12.1
+                    <Check className="mt-0.5 h-4 w-4 shrink-0 text-[#11131a]" />
+                    PW001–PW006 &amp; DPDP catalogue v2026.12.1
                   </li>
                   <li className="flex gap-2">
-                    <Check className="h-3.5 w-3.5 shrink-0 text-emerald-400" />
-                    Terminal, JSON, SARIF 2.1.0 &amp; Markdown reports
+                    <Check className="mt-0.5 h-4 w-4 shrink-0 text-[#11131a]" />
+                    Terminal, JSON, SARIF 2.1.0 &amp; Markdown
                   </li>
                   <li className="flex gap-2">
-                    <Check className="h-3.5 w-3.5 shrink-0 text-emerald-400" />
-                    BYO-key opt-in remediation &amp; offline patch validation
+                    <Check className="mt-0.5 h-4 w-4 shrink-0 text-[#11131a]" />
+                    BYO-key remediation &amp; offline validation
                   </li>
                 </ul>
               </div>
-              <div className="flex flex-col rounded-lg border border-emerald-500/40 bg-[#0e1828] p-6">
-                <h3 className="text-sm font-semibold text-emerald-300">
-                  Hosted Starter (Provisional)
-                </h3>
-                <p className="mt-2 text-2xl font-semibold text-slate-50">
-                  TBD <span className="text-xs font-normal text-slate-400">/ org / month</span>
+
+              <div className="flex flex-col rounded-[22px] bg-[#9eff00] p-7 text-[#11131a]">
+                <p className="font-mono text-xs uppercase tracking-wider text-[#11131a]/75">
+                  02 / Hosted Starter
                 </p>
-                <p className="mt-2 text-xs text-slate-400">
-                  Centralized findings dashboard for small startups (5–20 devs) ingesting
-                  redacted metadata only.
+                <p className="inspiro-heading mt-4 text-4xl text-[#11131a]">
+                  TBD
                 </p>
-                <ul className="mt-5 flex-1 space-y-2 text-xs text-slate-300">
+                <p className="mt-1 text-xs text-[#11131a]/75">
+                  Small startups (5–20 devs)
+                </p>
+                <div className="my-6 border-t border-[#11131a]/25" />
+                <ul className="flex-1 space-y-3 text-sm text-[#11131a]">
                   <li className="flex gap-2">
-                    <Check className="h-3.5 w-3.5 shrink-0 text-emerald-400" />
+                    <Check className="mt-0.5 h-4 w-4 shrink-0" />
                     Multi-tenant FastAPI + PostgreSQL control plane
                   </li>
                   <li className="flex gap-2">
-                    <Check className="h-3.5 w-3.5 shrink-0 text-emerald-400" />
+                    <Check className="mt-0.5 h-4 w-4 shrink-0" />
                     Historical scan trends &amp; cross-repo filtering
                   </li>
                   <li className="flex gap-2">
-                    <Check className="h-3.5 w-3.5 shrink-0 text-emerald-400" />
-                    RBAC (owner / admin / developer / viewer) &amp; audit log
+                    <Check className="mt-0.5 h-4 w-4 shrink-0" />
+                    RBAC (owner / admin / dev / viewer) &amp; audit log
                   </li>
                 </ul>
               </div>
-              <div className="flex flex-col rounded-lg border border-slate-800 bg-[#0e1526] p-6">
-                <h3 className="text-sm font-semibold text-slate-100">
-                  Hosted Team (Provisional)
-                </h3>
-                <p className="mt-2 text-2xl font-semibold text-slate-50">
-                  TBD <span className="text-xs font-normal text-slate-400">/ org / month</span>
+
+              <div className="flex flex-col rounded-[22px] border border-[#e0e0e0] p-7">
+                <p className="font-mono text-xs uppercase tracking-wider text-[#5c5f6a]">
+                  03 / Hosted Team
                 </p>
-                <p className="mt-2 text-xs text-slate-400">
-                  For growing SaaS teams and dev agencies managing multiple client repos.
+                <p className="inspiro-heading mt-4 text-4xl text-[#11131a]">
+                  TBD
                 </p>
-                <ul className="mt-5 flex-1 space-y-2 text-xs text-slate-300">
+                <p className="mt-1 text-xs text-[#5c5f6a]">
+                  Multi-repo SaaS &amp; agencies
+                </p>
+                <div className="inspiro-divider-light my-6 border-t" />
+                <ul className="flex-1 space-y-3 text-sm text-[#353740]">
                   <li className="flex gap-2">
-                    <Check className="h-3.5 w-3.5 shrink-0 text-emerald-400" />
-                    GitHub App webhooks &amp; draft fix PR workflows (planned)
+                    <Check className="mt-0.5 h-4 w-4 shrink-0 text-[#11131a]" />
+                    GitHub App webhooks &amp; draft fix PRs (planned)
                   </li>
                   <li className="flex gap-2">
-                    <Check className="h-3.5 w-3.5 shrink-0 text-emerald-400" />
-                    Managed ap-south-1 (Mumbai) hosting topology
+                    <Check className="mt-0.5 h-4 w-4 shrink-0 text-[#11131a]" />
+                    Managed ap-south-1 (Mumbai) AWS topology
                   </li>
                   <li className="flex gap-2">
-                    <Check className="h-3.5 w-3.5 shrink-0 text-emerald-400" />
-                    Isolated sandbox validation &amp; Slack/Teams alerts (planned)
+                    <Check className="mt-0.5 h-4 w-4 shrink-0 text-[#11131a]" />
+                    Isolated sandbox validation &amp; alerts (planned)
                   </li>
                 </ul>
               </div>
             </div>
-          </div>
-        </section>
-      </main>
+          </section>
 
-      <footer className="px-4 py-8 text-xs text-slate-500 sm:px-6">
-        <div className="mx-auto flex max-w-6xl flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex items-center gap-2">
-            <PrivWardLogo className="h-5 w-5" />
-            <span className="text-slate-300">PrivWard</span>
-            <span>— Privacy and security checks that developers can actually fix.</span>
-          </div>
-          <p className="text-slate-400">
-            Engineering tool only — NOT legal advice or DPDP compliance certification.
-          </p>
-        </div>
-      </footer>
+          {/* Footer — dark rounded CTA card */}
+          <footer className="inspiro-card-dark px-6 py-12 sm:px-10 sm:py-16 lg:py-20">
+            <h2 className="inspiro-display text-[clamp(2.4rem,6.5vw,5.8rem)] uppercase text-[#9eff00]">
+              Ready To Scan?
+              <br />
+              Ship Safely.
+            </h2>
+
+            <div className="mt-12 flex flex-wrap items-center justify-between gap-8">
+              <div className="flex items-center gap-4">
+                <PrivWardLogo className="h-12 w-12 text-white" />
+                <div>
+                  <p className="text-base font-semibold text-white">PrivWard</p>
+                  <p className="text-xs text-[#989aa6]">
+                    Open-core privacy engineering
+                  </p>
+                </div>
+              </div>
+              <div className="flex flex-wrap gap-x-8 gap-y-3 text-sm font-medium text-white">
+                <Link href="/dashboard" className="inspiro-link">
+                  Dashboard
+                </Link>
+                <Link href="/repositories" className="inspiro-link">
+                  Repositories
+                </Link>
+                <Link href="/findings" className="inspiro-link">
+                  Findings
+                </Link>
+                <Link href="/remediations" className="inspiro-link">
+                  Remediations
+                </Link>
+                <Link href="/login" className="inspiro-link text-[#9eff00]">
+                  Sign in
+                </Link>
+              </div>
+            </div>
+
+            <div className="inspiro-divider-dark my-10 border-t" />
+
+            <div className="flex flex-col gap-2 text-xs text-[#989aa6] sm:flex-row sm:items-center sm:justify-between">
+              <p>
+                Privacy and security checks that developers can actually fix.
+              </p>
+              <p className="text-neutral-300">
+                Engineering tool only — NOT legal advice or DPDP compliance certification.
+              </p>
+            </div>
+          </footer>
+        </main>
+      </div>
+
+      <ScrollToTopButton />
     </div>
   );
 }

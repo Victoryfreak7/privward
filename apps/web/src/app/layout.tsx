@@ -14,8 +14,11 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="en" className="dark">
-      <body className="min-h-screen bg-[#080d18] text-slate-100 antialiased">
-        <PrivWardProvider>{children}</PrivWardProvider>
+      <body className="inspiro-canvas min-h-screen text-white antialiased">
+        <div className="inspiro-noise" aria-hidden="true" />
+        <div className="relative z-10">
+          <PrivWardProvider>{children}</PrivWardProvider>
+        </div>
       </body>
     </html>
   );

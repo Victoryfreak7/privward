@@ -4,34 +4,34 @@ import { PrivWardLogo } from "@/components/logo";
 
 export default function NotFound() {
   return (
-    <div className="flex min-h-screen flex-col items-center justify-center bg-[#080d18] px-4 py-16 text-slate-100">
-      <div className="w-full max-w-md rounded-lg border border-slate-800 bg-[#0e1526] p-6 text-center">
-        <div className="mx-auto flex items-center justify-center gap-2">
-          <PrivWardLogo className="h-6 w-6" />
-          <span className="font-mono text-xs text-slate-400">HTTP 404</span>
+    <div className="flex min-h-screen flex-col items-center justify-center px-4 py-16 text-white">
+      <div className="inspiro-card-dark w-full max-w-md p-8 text-center">
+        <div className="mx-auto flex items-center justify-center gap-2.5">
+          <PrivWardLogo className="h-7 w-7 text-[#9eff00]" />
+          <span className="font-mono text-xs text-[#9eff00]">HTTP 404</span>
         </div>
-        <h1 className="mt-4 text-lg font-semibold text-slate-50">
+        <h1 className="inspiro-display mt-5 text-4xl uppercase text-white">
           Page not found
         </h1>
-        <p className="mt-2 text-xs leading-relaxed text-slate-400">
+        <p className="mt-3 text-xs leading-relaxed text-[#a6a9b6]">
           This route does not exist in PrivWard. Jump back to the overview dashboard
           or inspect the landing page.
         </p>
-        <div className="mt-5 flex flex-wrap items-center justify-center gap-2.5">
+        <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
           <Link
             href="/dashboard"
-            className="rounded-md bg-emerald-600 px-3.5 py-2 text-xs font-semibold text-white hover:bg-emerald-500"
+            className="rounded-full bg-[#9eff00] px-4 py-2 text-xs font-semibold text-[#11131a] hover:bg-[#b5ff3b]"
           >
             Open Dashboard
           </Link>
           <Link
             href="/"
-            className="rounded-md border border-slate-700 bg-slate-900 px-3.5 py-2 text-xs font-medium text-slate-200 hover:bg-slate-800"
+            className="inspiro-link text-xs font-medium text-white"
           >
             Home
           </Link>
         </div>
-        <p className="mt-6 border-t border-slate-800/80 pt-4 text-[11px] text-slate-500">
+        <p className="mt-6 border-t border-[#4f4f4f] pt-4 text-[11px] text-[#989aa6]">
           Engineering tool only — not legal advice or DPDP compliance certification.
         </p>
       </div>

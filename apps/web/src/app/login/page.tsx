@@ -156,50 +156,50 @@ export default function LoginPage() {
   }
 
   return (
-    <div className="flex min-h-screen flex-col bg-[#080d18] text-slate-100">
-      <header className="border-b border-slate-800/80 px-4 sm:px-6">
-        <div className="mx-auto flex h-16 max-w-5xl items-center justify-between">
-          <Link href="/" className="flex items-center gap-2.5">
-            <PrivWardLogo className="h-6 w-6" />
-            <span className="text-sm font-semibold tracking-tight text-slate-100">
+    <div className="flex min-h-screen flex-col px-4 sm:px-6">
+      <header className="px-0">
+        <div className="mx-auto flex h-20 max-w-5xl items-center justify-between">
+          <Link href="/" className="flex items-center gap-3 text-white">
+            <PrivWardLogo className="h-9 w-9" />
+            <span className="text-base font-semibold tracking-tight text-white">
               PrivWard
             </span>
           </Link>
           <Link
             href="/dashboard"
-            className="rounded-md border border-slate-700 bg-slate-900 px-3 py-1.5 text-xs font-medium text-slate-200 hover:bg-slate-800"
+            className="rounded-full bg-[#9eff00] px-4 py-2 text-xs font-semibold text-[#11131a] transition hover:bg-[#b5ff3b]"
           >
             Open Dashboard
           </Link>
         </div>
       </header>
 
-      <main className="mx-auto flex w-full max-w-lg flex-1 flex-col justify-center px-4 py-12">
-        <div className="rounded-lg border border-slate-800 bg-[#0e1526] p-6 sm:p-8">
-          <div className="flex items-center gap-2.5">
-            <PrivWardLogo className="h-7 w-7" />
+      <main className="mx-auto flex w-full max-w-lg flex-1 flex-col justify-center py-12">
+        <div className="inspiro-card-dark p-7 sm:p-9">
+          <div className="flex items-center gap-3">
+            <PrivWardLogo className="h-10 w-10 text-[#9eff00]" />
             <div>
-              <h1 className="text-lg font-semibold text-slate-50">
+              <h1 className="inspiro-heading text-2xl text-white">
                 Sign in to PrivWard
               </h1>
-              <p className="text-xs text-slate-400">
+              <p className="mt-0.5 text-xs text-[#989aa6]">
                 Connect a live SaaS backend or explore offline synthetic fixtures
               </p>
             </div>
           </div>
 
           {/* GitHub OAuth section */}
-          <div className="mt-6 rounded-md border border-slate-800 bg-[#0b1120] p-4">
+          <div className="mt-6 rounded-[20px] border border-[#4f4f4f] bg-[#181b25] p-5">
             <div className="flex items-center justify-between gap-2">
-              <span className="flex items-center gap-2 text-xs font-semibold text-slate-200">
-                <GitBranch className="h-4 w-4 text-sky-400" />
+              <span className="flex items-center gap-2 text-xs font-semibold text-white">
+                <GitBranch className="h-4 w-4 text-[#9eff00]" />
                 GitHub OAuth
               </span>
               {apiUrl.trim() ? (
                 <button
                   type="button"
                   onClick={() => setProbeTick((t) => t + 1)}
-                  className="inline-flex items-center gap-1 rounded border border-slate-700 bg-slate-900 px-2 py-0.5 text-[11px] text-slate-300 hover:bg-slate-800"
+                  className="inline-flex items-center gap-1 rounded-full border border-[#4f4f4f] px-2.5 py-0.5 text-[11px] text-white hover:border-[#9eff00]"
                 >
                   <RefreshCw className="h-3 w-3" />
                   Recheck
@@ -209,7 +209,7 @@ export default function LoginPage() {
 
             {state.kind === "configured" ? (
               <div className="mt-3 space-y-3">
-                <p className="flex items-start gap-2 text-xs text-emerald-300">
+                <p className="flex items-start gap-2 text-xs text-[#9eff00]">
                   <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" />
                   <span>
                     Backend reports GitHub OAuth is configured ({state.modeLabel}).
@@ -220,7 +220,7 @@ export default function LoginPage() {
                   type="button"
                   disabled={starting}
                   onClick={() => void handleGitHubSignIn()}
-                  className="flex w-full items-center justify-center gap-2 rounded-md bg-emerald-600 px-4 py-2.5 text-xs font-semibold text-white hover:bg-emerald-500 disabled:opacity-60"
+                  className="flex w-full items-center justify-center gap-2 rounded-full bg-[#9eff00] px-4 py-2.5 text-xs font-semibold text-[#11131a] hover:bg-[#b5ff3b] disabled:opacity-60"
                 >
                   <GitBranch className="h-4 w-4" />
                   {starting ? "Starting GitHub OAuth…" : "Sign in with GitHub"}
@@ -236,13 +236,13 @@ export default function LoginPage() {
                 <button
                   type="button"
                   disabled
-                  className="flex w-full cursor-not-allowed items-center justify-center gap-2 rounded-md border border-slate-700 bg-slate-900/70 px-4 py-2.5 text-xs font-semibold text-slate-500"
+                  className="flex w-full cursor-not-allowed items-center justify-center gap-2 rounded-full border border-[#4f4f4f] bg-[#11131a] px-4 py-2.5 text-xs font-semibold text-[#8d909e]"
                 >
                   <GitBranch className="h-4 w-4" />
                   Sign in with GitHub (Unavailable)
                 </button>
-                <div className="flex items-start gap-2 rounded border border-amber-500/25 bg-amber-950/25 px-3 py-2 text-[11px] leading-relaxed text-amber-200">
-                  <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-400" />
+                <div className="flex items-start gap-2 rounded-xl border border-[#4f4f4f] bg-[#11131a] px-3 py-2.5 text-[11px] leading-relaxed text-[#c4c6d0]">
+                  <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#9eff00]" />
                   <span>
                     {state.kind === "checking"
                       ? "Checking GET /api/v1/auth/github/status on the configured API…"
@@ -259,26 +259,26 @@ export default function LoginPage() {
           <div className="mt-5 space-y-2.5">
             <Link
               href="/dashboard"
-              className="flex w-full items-center justify-between rounded-md border border-emerald-500/35 bg-emerald-500/10 px-4 py-2.5 text-xs font-semibold text-emerald-200 hover:bg-emerald-500/15"
+              className="flex w-full items-center justify-between rounded-full bg-[#9eff00] px-5 py-3 text-xs font-semibold text-[#11131a] transition hover:bg-[#b5ff3b]"
             >
               <span>Continue with Sample Fixture Preview</span>
               <ArrowRight className="h-4 w-4" />
             </Link>
             <Link
               href="/settings"
-              className="flex w-full items-center justify-between rounded-md border border-slate-700 bg-slate-900 px-4 py-2.5 text-xs font-medium text-slate-200 hover:bg-slate-800"
+              className="flex w-full items-center justify-between rounded-full border border-[#4f4f4f] px-5 py-3 text-xs font-medium text-white transition hover:border-[#9eff00] hover:text-[#9eff00]"
             >
               <span className="flex items-center gap-2">
-                <KeyRound className="h-3.5 w-3.5 text-slate-400" />
+                <KeyRound className="h-3.5 w-3.5" />
                 Configure API URL &amp; session-only Bearer token
               </span>
-              <ArrowRight className="h-4 w-4 text-slate-400" />
+              <ArrowRight className="h-4 w-4" />
             </Link>
           </div>
 
-          <p className="mt-4 text-[11px] leading-relaxed text-slate-500">
+          <p className="mt-5 text-[11px] leading-relaxed text-[#989aa6]">
             Session tokens configured in{" "}
-            <Link href="/settings" className="text-slate-300 underline underline-offset-2">
+            <Link href="/settings" className="text-white underline underline-offset-2">
               Settings
             </Link>{" "}
             are kept <em>only</em> in React state and tab-scoped{" "}
@@ -290,7 +290,7 @@ export default function LoginPage() {
           </p>
         </div>
 
-        <p className="mt-6 text-center text-[11px] text-slate-500">
+        <p className="mt-6 text-center text-[11px] text-white/75">
           Engineering tool only — NOT legal advice or DPDP compliance certification.
         </p>
       </main>

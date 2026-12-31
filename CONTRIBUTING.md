@@ -1,6 +1,6 @@
 # Contributing to PrivWard
 
-Thank you for helping improve PrivWard! PrivWard is licensed under **Apache-2.0** ([LICENSE](../LICENSE)).
+Thank you for helping improve PrivWard! PrivWard is licensed under **Apache-2.0** ([LICENSE](LICENSE)).
 
 > **Scope & Legal Reminder:** PrivWard is a developer privacy-engineering and security tool — **not** legal advice or DPDP compliance certification. Do not add claims promising "100% DPDP compliance" or hardcode legal interpretations inside scanner Python/Semgrep files.
 
@@ -23,7 +23,7 @@ Thank you for helping improve PrivWard! PrivWard is licensed under **Apache-2.0*
 
 ## 2. Core Engineering & Security Rules (PR Blockers)
 
-Read [docs/THREAT_MODEL.md](THREAT_MODEL.md) before modifying scanners, AI prompts, diff handling, auth, or CI. Every PR must preserve:
+Read [docs/THREAT_MODEL.md](docs/THREAT_MODEL.md) before modifying scanners, AI prompts, diff handling, auth, or CI. Every PR must preserve:
 
 1. **Subprocess & path safety (`T01`, `T02`):** Always `subprocess.run(..., shell=False)`. Validate paths with `resolve(strict=True)` and `is_relative_to(repo_root)`. Reject symlinks outside repo root. Use `yaml.safe_load` only.
 2. **Redaction & zero secret leaks (`T04`):** Scrub secrets and verified Indian PII before stdout, JSON, SARIF, Markdown, DB storage, or LLM calls. In unit tests, assemble synthetic token-shaped strings dynamically (e.g., `"ghp_" + "..."`) and pass `--redact` when running `gitleaks`. Put `repr=False` on secret config fields.
@@ -38,17 +38,17 @@ Read [docs/THREAT_MODEL.md](THREAT_MODEL.md) before modifying scanners, AI promp
 
 ## 3. Running Checks Before Opening a PR
 
-See [docs/TESTING.md](TESTING.md) for the exact CI-equivalent commands:
+See [docs/TESTING.md](docs/TESTING.md) for the exact CI-equivalent commands:
 - **Scanner:** `cd packages/scanner && uv run --offline ruff check . ../../scripts/eval_fixtures.py && uv run --offline mypy && uv run --offline pytest -v && uv run --offline python ../../scripts/eval_fixtures.py`
 - **API:** `cd apps/api && uv run --offline ruff check . && uv run --offline mypy && uv run --offline pytest -v`
 - **Web:** `cd apps/web && npm run lint && npm run typecheck && npm run build`
 - **Secrets:** `gitleaks git . --no-banner --redact=100 --exit-code 1`
 - **IaC (if touching `.tf`):** `checkov -d infrastructure/terraform --framework terraform --skip-download --compact --quiet`
 
-Keep PRs focused and scoped to one logical change. Update `CHANGELOG.md` under `[Unreleased]` for user-visible changes.
+Keep PRs focused and scoped to one logical change. Update [CHANGELOG.md](CHANGELOG.md) under `[Unreleased]` for user-visible changes.
 
 ---
 
 ## 4. Security Vulnerabilities
 
-Do **not** open public GitHub issues for security bugs or real leaked secrets. Follow [SECURITY.md](../SECURITY.md).
+Do **not** open public GitHub issues for security bugs or real leaked secrets. Follow [SECURITY.md](SECURITY.md).

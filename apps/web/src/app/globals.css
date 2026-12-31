@@ -1,26 +1,44 @@
 @import "tailwindcss";
 
 @theme inline {
-  --color-canvas: #080d18;
-  --color-surface: #0e1526;
-  --color-surface-elevated: #131c31;
-  --color-border-subtle: #1f2b42;
-  --color-border-strong: #2c3d5e;
-  --font-sans: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --color-canvas: #0b0e14;
+  --color-ink: #11131a;
+  --color-surface: #11131a;
+  --color-surface-elevated: #181b25;
+  --color-paper: #ffffff;
+  --color-accent: #9eff00;
+  --color-accent-dim: #7ecc00;
+  --color-muted: #989aa6;
+  --color-muted-light: #5c5f6a;
+  --color-border-subtle: #4f4f4f;
+  --color-border-soft: #2a2e3a;
+  --color-border-light: #e0e0e0;
+  --font-sans: ui-sans-serif, "SF Pro Display", "Segoe UI", system-ui, -apple-system, BlinkMacSystemFont, Roboto, "Helvetica Neue", Arial, sans-serif;
   --font-mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
 }
 
 :root {
   color-scheme: dark;
+  --pw-bg: #11131a;
+  --pw-white: #ffffff;
+  --pw-lime: #9eff00;
+  --pw-line-dark: #4f4f4f;
+  --pw-line-light: #e0e0e0;
+  --pw-gray: #9a9da8;
+}
+
+html {
+  scroll-behavior: smooth;
+  background-color: #0e1318;
 }
 
 html,
 body {
-  background-color: #080d18;
-  color: #f1f5f9;
-  font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  color: #f4f5f7;
+  font-family: ui-sans-serif, "Segoe UI", system-ui, -apple-system, BlinkMacSystemFont, Roboto, "Helvetica Neue", Arial, sans-serif;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+  overflow-x: clip;
 }
 
 code,
@@ -29,11 +47,105 @@ pre,
   font-family: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
 }
 
-* {
-  border-color: #1f2b42;
+/* Grainy atmospheric slate/charcoal/cool-teal backdrop (zero external assets) */
+.inspiro-canvas {
+  background-color: #10151b;
+  background-image:
+    radial-gradient(ellipse 65% 55% at 15% 18%, rgba(114, 130, 140, 0.42), transparent 68%),
+    radial-gradient(ellipse 55% 60% at 88% 12%, rgba(145, 190, 200, 0.48), transparent 65%),
+    radial-gradient(ellipse 50% 45% at 72% 65%, rgba(65, 118, 128, 0.4), transparent 70%),
+    linear-gradient(125deg, #1a1f24 0%, #0d1015 44%, #1f333a 74%, #5e7c85 100%);
+  background-attachment: fixed;
+}
+
+.inspiro-noise {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  opacity: 0.09;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 220 220' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.88' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  background-size: 220px 220px;
+}
+
+/* Floating editorial cards — zero drop shadows */
+.inspiro-card-dark {
+  background-color: #11131a;
+  color: #ffffff;
+  border-radius: 28px;
+}
+
+.inspiro-card-light {
+  background-color: #ffffff;
+  color: #11131a;
+  border-radius: 28px;
+}
+
+@media (min-width: 768px) {
+  .inspiro-card-dark,
+  .inspiro-card-light {
+    border-radius: 32px;
+  }
+}
+
+/* Crisp hairline underlined links */
+.inspiro-link {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding-bottom: 3px;
+}
+
+.inspiro-link::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 1px;
+  background-color: currentColor;
+  transform: scaleX(1);
+  transform-origin: left;
+  transition: transform 0.25s ease, opacity 0.25s ease;
+  opacity: 0.72;
+}
+
+.inspiro-link:hover::after {
+  transform: scaleX(0.35);
+  opacity: 1;
+}
+
+.inspiro-display {
+  letter-spacing: -0.04em;
+  line-height: 0.96;
+  font-weight: 600;
+}
+
+.inspiro-heading {
+  letter-spacing: -0.03em;
+  line-height: 1.04;
+  font-weight: 600;
+}
+
+.inspiro-divider-dark {
+  border-color: #4f4f4f;
+}
+
+.inspiro-divider-light {
+  border-color: #e0e0e0;
 }
 
 ::selection {
-  background-color: rgba(16, 185, 129, 0.25);
-  color: #f8fafc;
+  background-color: #9eff00;
+  color: #11131a;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  .inspiro-link::after {
+    transition: none;
+  }
 }

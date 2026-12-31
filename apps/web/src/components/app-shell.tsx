@@ -55,26 +55,26 @@ export function AppShell({
   }
 
   return (
-    <div className="flex min-h-screen bg-[#080d18] text-slate-100">
-      {/* Desktop sidebar */}
-      <aside className="hidden w-60 shrink-0 flex-col border-r border-slate-800/90 bg-[#0b1120] lg:flex">
-        <div className="flex h-14 items-center gap-2.5 border-b border-slate-800/90 px-4">
-          <Link href="/" className="flex items-center gap-2.5 hover:opacity-90">
-            <PrivWardLogo className="h-6 w-6 shrink-0" />
-            <span className="text-sm font-semibold tracking-tight text-slate-100">
+    <div className="flex min-h-screen gap-0 p-0 text-white lg:gap-4 lg:p-4">
+      {/* Desktop sidebar — floating dark card */}
+      <aside className="hidden w-64 shrink-0 flex-col rounded-[28px] bg-[#11131a] lg:flex">
+        <div className="flex h-16 items-center gap-3 border-b border-[#4f4f4f]/70 px-5">
+          <Link href="/" className="flex items-center gap-3 hover:opacity-90">
+            <PrivWardLogo className="h-7 w-7 shrink-0 text-white" />
+            <span className="text-base font-semibold tracking-tight text-white">
               PrivWard
             </span>
           </Link>
-          <span className="ml-auto rounded border border-slate-700 bg-slate-900 px-1.5 py-0.5 font-mono text-[10px] text-slate-400">
+          <span className="ml-auto rounded-full bg-[#9eff00] px-2 py-0.5 font-mono text-[10px] font-bold text-[#11131a]">
             v0.1
           </span>
         </div>
 
-        <div className="border-b border-slate-800/80 px-4 py-3">
-          <p className="text-[11px] font-medium uppercase tracking-wider text-slate-500">
+        <div className="border-b border-[#4f4f4f]/70 px-5 py-4">
+          <p className="font-mono text-[10px] uppercase tracking-[0.16em] text-[#989aa6]">
             Organization
           </p>
-          <p className="mt-1 truncate text-xs font-medium text-slate-200" title={activeOrgName}>
+          <p className="mt-1 truncate text-xs font-medium text-white" title={activeOrgName}>
             {activeOrgName}
           </p>
         </div>
@@ -86,10 +86,10 @@ export function AppShell({
               <Link
                 key={href}
                 href={href}
-                className={`flex items-center gap-2.5 rounded-md px-3 py-2 text-sm font-medium transition ${
+                className={`flex items-center gap-2.5 rounded-full px-4 py-2.5 text-sm font-medium transition ${
                   active
-                    ? "border border-emerald-500/25 bg-emerald-500/10 text-emerald-300"
-                    : "border border-transparent text-slate-400 hover:bg-slate-800/60 hover:text-slate-100"
+                    ? "bg-[#9eff00] text-[#11131a]"
+                    : "text-[#c4c6d0] hover:bg-white/8 hover:text-white"
                 }`}
               >
                 <Icon className="h-4 w-4 shrink-0" />
@@ -99,15 +99,15 @@ export function AppShell({
           })}
         </nav>
 
-        <div className="border-t border-slate-800/90 p-4 text-[11px] leading-relaxed text-slate-500">
-          <p className="font-mono text-slate-400">
-            DPDP catalogue v{catalogue.catalogue_version}
+        <div className="border-t border-[#4f4f4f]/70 p-5 text-[11px] leading-relaxed text-[#989aa6]">
+          <p className="font-mono text-white">
+            DPDP v{catalogue.catalogue_version}
           </p>
           <p className="mt-1">
-            Phase 3 deadline: <span className="text-amber-300/90">May 13, 2027</span>
+            Phase 3: <span className="text-[#9eff00]">May 13, 2027</span>
           </p>
           <p className="mt-2">
-            Engineering tool only — not legal advice or DPDP compliance certification.
+            Engineering tool only — not legal advice or DPDP certification.
           </p>
         </div>
       </aside>
@@ -117,24 +117,24 @@ export function AppShell({
         <div className="fixed inset-0 z-50 flex lg:hidden">
           <button
             type="button"
-            className="fixed inset-0 bg-black/65"
+            className="fixed inset-0 bg-black/70"
             aria-label="Close navigation menu"
             onClick={() => setMobileOpen(false)}
           />
-          <aside className="relative z-10 flex w-64 flex-col border-r border-slate-800 bg-[#0b1120]">
-            <div className="flex h-14 items-center justify-between border-b border-slate-800 px-4">
+          <aside className="relative z-10 flex w-72 flex-col bg-[#11131a]">
+            <div className="flex h-16 items-center justify-between border-b border-[#4f4f4f] px-5">
               <Link
                 href="/"
                 onClick={() => setMobileOpen(false)}
                 className="flex items-center gap-2.5"
               >
-                <PrivWardLogo className="h-6 w-6" />
-                <span className="text-sm font-semibold text-slate-100">PrivWard</span>
+                <PrivWardLogo className="h-7 w-7 text-white" />
+                <span className="text-sm font-semibold text-white">PrivWard</span>
               </Link>
               <button
                 type="button"
                 onClick={() => setMobileOpen(false)}
-                className="rounded p-1 text-slate-400 hover:bg-slate-800 hover:text-slate-100"
+                className="rounded-full p-1.5 text-[#c4c6d0] hover:bg-white/10 hover:text-white"
                 aria-label="Close navigation"
               >
                 <X className="h-4 w-4" />
@@ -148,10 +148,10 @@ export function AppShell({
                     key={href}
                     href={href}
                     onClick={() => setMobileOpen(false)}
-                    className={`flex items-center gap-2.5 rounded-md px-3 py-2 text-sm font-medium ${
+                    className={`flex items-center gap-2.5 rounded-full px-4 py-2.5 text-sm font-medium ${
                       active
-                        ? "border border-emerald-500/25 bg-emerald-500/10 text-emerald-300"
-                        : "border border-transparent text-slate-400 hover:bg-slate-800/60 hover:text-slate-100"
+                        ? "bg-[#9eff00] text-[#11131a]"
+                        : "text-[#c4c6d0] hover:bg-white/8 hover:text-white"
                     }`}
                   >
                     <Icon className="h-4 w-4 shrink-0" />
@@ -164,56 +164,56 @@ export function AppShell({
         </div>
       ) : null}
 
-      {/* Main area */}
-      <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-30 flex h-14 items-center justify-between gap-4 border-b border-slate-800/90 bg-[#080d18]/95 px-4 backdrop-blur lg:px-6">
+      {/* Main area — rounded dark surface card */}
+      <div className="flex min-w-0 flex-1 flex-col bg-[#11131a] lg:rounded-[28px]">
+        <header className="sticky top-0 z-30 flex h-16 items-center justify-between gap-4 border-b border-[#4f4f4f]/70 bg-[#11131a]/95 px-4 backdrop-blur lg:rounded-t-[28px] lg:px-7">
           <div className="flex min-w-0 items-center gap-3">
             <button
               type="button"
               onClick={() => setMobileOpen(true)}
-              className="rounded border border-slate-800 p-1.5 text-slate-300 hover:bg-slate-800 lg:hidden"
+              className="rounded-full border border-[#4f4f4f] p-2 text-white hover:bg-white/10 lg:hidden"
               aria-label="Open navigation menu"
             >
               <Menu className="h-4 w-4" />
             </button>
             <div className="min-w-0">
-              <h1 className="truncate text-sm font-semibold text-slate-100 sm:text-base">
+              <h1 className="inspiro-heading truncate text-base text-white sm:text-lg">
                 {title}
               </h1>
               {subtitle ? (
-                <p className="hidden truncate text-xs text-slate-400 sm:block">
+                <p className="hidden truncate text-xs text-[#989aa6] sm:block">
                   {subtitle}
                 </p>
               ) : null}
             </div>
           </div>
 
-          <div className="flex shrink-0 items-center gap-2.5">
+          <div className="flex shrink-0 items-center gap-3">
             {mode === "live" ? (
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/35 bg-emerald-500/10 px-2.5 py-1 text-[11px] font-medium text-emerald-300">
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-[#9eff00]/15 px-3 py-1 text-[11px] font-medium text-[#9eff00]">
                 <CheckCircle2 className="h-3.5 w-3.5" />
                 Live API
               </span>
             ) : mode === "error" ? (
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-rose-500/35 bg-rose-500/10 px-2.5 py-1 text-[11px] font-medium text-rose-300">
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-rose-400/40 bg-rose-500/15 px-3 py-1 text-[11px] font-medium text-rose-200">
                 <AlertTriangle className="h-3.5 w-3.5" />
                 API Error
               </span>
             ) : (
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-500/35 bg-amber-500/10 px-2.5 py-1 text-[11px] font-medium text-amber-300">
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-[#9eff00]/40 bg-[#9eff00]/10 px-3 py-1 text-[11px] font-medium text-[#9eff00]">
                 <AlertTriangle className="h-3.5 w-3.5" />
                 Offline Preview
               </span>
             )}
             <Link
               href="/login"
-              className="hidden rounded border border-slate-800 bg-transparent px-2.5 py-1 text-xs font-medium text-slate-300 hover:border-slate-600 hover:text-slate-100 md:inline-flex"
+              className="inspiro-link hidden text-xs font-medium text-white md:inline-flex"
             >
               Sign in
             </Link>
             <Link
               href="/settings"
-              className="hidden rounded border border-slate-700 bg-slate-900 px-2.5 py-1 text-xs font-medium text-slate-200 hover:border-slate-500 hover:bg-slate-800 sm:inline-flex"
+              className="hidden rounded-full border border-[#4f4f4f] px-3 py-1.5 text-xs font-medium text-white transition hover:border-[#9eff00] hover:text-[#9eff00] sm:inline-flex"
             >
               API Config
             </Link>
@@ -222,22 +222,24 @@ export function AppShell({
 
         {/* Honest source banner */}
         {mode === "preview" ? (
-          <div className="border-b border-amber-500/25 bg-amber-950/30 px-4 py-2.5 text-xs text-amber-200 lg:px-6">
+          <div className="border-b border-[#4f4f4f]/70 bg-[#9eff00] px-4 py-2.5 text-xs text-[#11131a] lg:px-7">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <p>
-                <strong className="font-semibold text-amber-100">
+                <strong className="font-semibold">
                   Sample Fixture Data (Offline Preview):
                 </strong>{" "}
-                Showing synthetic PrivWard fixtures (<span className="font-mono">PW001–PW006</span>, catalogue{" "}
-                <span className="font-mono">v{catalogue.catalogue_version}</span>). This is{" "}
-                <span className="underline decoration-amber-400/60 underline-offset-2">
+                Showing synthetic PrivWard fixtures (
+                <span className="font-mono">PW001–PW006</span>, catalogue{" "}
+                <span className="font-mono">v{catalogue.catalogue_version}</span>
+                ). This is{" "}
+                <span className="underline underline-offset-2">
                   not live customer telemetry
                 </span>
                 .
               </p>
               <Link
                 href="/settings"
-                className="font-medium text-amber-200 underline underline-offset-2 hover:text-white"
+                className="font-semibold underline underline-offset-2 hover:opacity-75"
               >
                 Connect live API
               </Link>
@@ -246,19 +248,18 @@ export function AppShell({
         ) : null}
 
         {mode === "error" ? (
-          <div className="border-b border-rose-500/30 bg-rose-950/35 px-4 py-2.5 text-xs text-rose-200 lg:px-6">
+          <div className="border-b border-rose-400/35 bg-rose-950/45 px-4 py-2.5 text-xs text-rose-100 lg:px-7">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <p>
-                <strong className="font-semibold text-rose-100">
-                  Live API unreachable:
-                </strong>{" "}
-                {errorMessage ?? "Request failed."} Showing offline sample fixtures below so the UI remains inspectable.
+                <strong className="font-semibold">Live API unreachable:</strong>{" "}
+                {errorMessage ?? "Request failed."} Showing offline sample
+                fixtures below so the UI remains inspectable.
               </p>
               <div className="flex items-center gap-2">
                 <button
                   type="button"
                   onClick={retry}
-                  className="inline-flex items-center gap-1 rounded border border-rose-400/40 bg-rose-900/50 px-2 py-1 font-medium text-rose-100 hover:bg-rose-800/60"
+                  className="inline-flex items-center gap-1 rounded-full border border-rose-300/40 bg-rose-900/50 px-3 py-1 font-medium text-white hover:bg-rose-800/60"
                 >
                   <RefreshCw className="h-3 w-3" />
                   Retry
@@ -266,7 +267,7 @@ export function AppShell({
                 <button
                   type="button"
                   onClick={usePreviewFallback}
-                  className="rounded border border-slate-700 bg-slate-900 px-2 py-1 font-medium text-slate-200 hover:bg-slate-800"
+                  className="rounded-full border border-[#4f4f4f] bg-[#1a1d26] px-3 py-1 font-medium text-white hover:border-white"
                 >
                   Use Preview
                 </button>
@@ -275,16 +276,16 @@ export function AppShell({
           </div>
         ) : null}
 
-        <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-6 lg:px-6">
+        <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-7 lg:px-7">
           {loading ? (
-            <div className="mb-4 rounded-md border border-slate-800 bg-[#0e1526] px-4 py-2.5 text-xs text-slate-400">
+            <div className="mb-4 rounded-2xl border border-[#4f4f4f] bg-[#181b25] px-4 py-2.5 text-xs text-[#c4c6d0]">
               Syncing with configured PrivWard API…
             </div>
           ) : null}
           {children}
         </main>
 
-        <footer className="border-t border-slate-800/90 px-4 py-4 text-xs text-slate-500 lg:px-6">
+        <footer className="border-t border-[#4f4f4f]/70 px-4 py-4 text-xs text-[#989aa6] lg:px-7">
           <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-2">
             <p>
               PrivWard — Privacy and security checks that developers can actually fix.
