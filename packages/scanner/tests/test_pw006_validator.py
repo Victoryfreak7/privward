@@ -2,7 +2,10 @@
 
 from __future__ import annotations
 
+import shutil
 from pathlib import Path
+
+import pytest
 
 from privward.core.discovery import DiscoveredFile, FileLanguage, discover_repository
 from privward.core.orchestrator import run_scan
@@ -224,6 +227,7 @@ def test_pw006_06_skips_symlink_files(tmp_path: Path) -> None:
     assert [f for f in res.findings if f.sub_rule_id == "PW006-06"] == []
 
 
+@pytest.mark.skipif(shutil.which("opengrep") is None, reason="opengrep binary not installed")
 def test_pw006_06_orchestrator_wiring(tmp_path: Path) -> None:
     _write_minimal_valid_config(tmp_path)
     (tmp_path / "index.ts").write_text(
