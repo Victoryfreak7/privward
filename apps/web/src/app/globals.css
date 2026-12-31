@@ -6,8 +6,8 @@
   --color-surface: #11131a;
   --color-surface-elevated: #181b25;
   --color-paper: #ffffff;
-  --color-accent: #9eff00;
-  --color-accent-dim: #7ecc00;
+  --color-accent: #1db954;
+  --color-accent-dim: #1aa34a;
   --color-muted: #989aa6;
   --color-muted-light: #5c5f6a;
   --color-border-subtle: #4f4f4f;
@@ -21,7 +21,7 @@
   color-scheme: dark;
   --pw-bg: #11131a;
   --pw-white: #ffffff;
-  --pw-lime: #9eff00;
+  --pw-lime: #1db954;
   --pw-line-dark: #4f4f4f;
   --pw-line-light: #e0e0e0;
   --pw-gray: #9a9da8;
@@ -137,7 +137,7 @@ pre,
 }
 
 ::selection {
-  background-color: #9eff00;
+  background-color: #1db954;
   color: #11131a;
 }
 

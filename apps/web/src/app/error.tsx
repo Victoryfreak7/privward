@@ -41,14 +41,14 @@ export default function AppError({
           <button
             type="button"
             onClick={reset}
-            className="inline-flex items-center gap-1.5 rounded-full bg-[#9eff00] px-4 py-2 text-xs font-semibold text-[#11131a] hover:bg-[#b5ff3b]"
+            className="inline-flex items-center gap-1.5 rounded-full bg-[#1db954] px-4 py-2 text-xs font-semibold text-[#11131a] hover:bg-[#1ed760]"
           >
             <RotateCcw className="h-3.5 w-3.5" />
             Try again
           </button>
           <Link
             href="/dashboard"
-            className="rounded-full border border-[#4f4f4f] px-4 py-2 text-xs font-medium text-white hover:border-[#9eff00]"
+            className="rounded-full border border-[#4f4f4f] px-4 py-2 text-xs font-medium text-white hover:border-[#1db954]"
           >
             Open Dashboard
           </Link>

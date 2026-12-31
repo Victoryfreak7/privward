@@ -65,7 +65,7 @@ export function AppShell({
               PrivWard
             </span>
           </Link>
-          <span className="ml-auto rounded-full bg-[#9eff00] px-2 py-0.5 font-mono text-[10px] font-bold text-[#11131a]">
+          <span className="ml-auto rounded-full bg-[#1db954] px-2 py-0.5 font-mono text-[10px] font-bold text-[#11131a]">
             v0.1
           </span>
         </div>
@@ -88,7 +88,7 @@ export function AppShell({
                 href={href}
                 className={`flex items-center gap-2.5 rounded-full px-4 py-2.5 text-sm font-medium transition ${
                   active
-                    ? "bg-[#9eff00] text-[#11131a]"
+                    ? "bg-[#1db954] text-[#11131a]"
                     : "text-[#c4c6d0] hover:bg-white/8 hover:text-white"
                 }`}
               >
@@ -104,7 +104,7 @@ export function AppShell({
             DPDP v{catalogue.catalogue_version}
           </p>
           <p className="mt-1">
-            Phase 3: <span className="text-[#9eff00]">May 13, 2027</span>
+            Phase 3: <span className="text-[#1db954]">May 13, 2027</span>
           </p>
           <p className="mt-2">
             Engineering tool only — not legal advice or DPDP certification.
@@ -150,7 +150,7 @@ export function AppShell({
                     onClick={() => setMobileOpen(false)}
                     className={`flex items-center gap-2.5 rounded-full px-4 py-2.5 text-sm font-medium ${
                       active
-                        ? "bg-[#9eff00] text-[#11131a]"
+                        ? "bg-[#1db954] text-[#11131a]"
                         : "text-[#c4c6d0] hover:bg-white/8 hover:text-white"
                     }`}
                   >
@@ -190,7 +190,7 @@ export function AppShell({
 
           <div className="flex shrink-0 items-center gap-3">
             {mode === "live" ? (
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-[#9eff00]/15 px-3 py-1 text-[11px] font-medium text-[#9eff00]">
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-[#1db954]/15 px-3 py-1 text-[11px] font-medium text-[#1db954]">
                 <CheckCircle2 className="h-3.5 w-3.5" />
                 Live API
               </span>
@@ -200,7 +200,7 @@ export function AppShell({
                 API Error
               </span>
             ) : (
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-[#9eff00]/40 bg-[#9eff00]/10 px-3 py-1 text-[11px] font-medium text-[#9eff00]">
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-[#1db954]/40 bg-[#1db954]/10 px-3 py-1 text-[11px] font-medium text-[#1db954]">
                 <AlertTriangle className="h-3.5 w-3.5" />
                 Offline Preview
               </span>
@@ -213,7 +213,7 @@ export function AppShell({
             </Link>
             <Link
               href="/settings"
-              className="hidden rounded-full border border-[#4f4f4f] px-3 py-1.5 text-xs font-medium text-white transition hover:border-[#9eff00] hover:text-[#9eff00] sm:inline-flex"
+              className="hidden rounded-full border border-[#4f4f4f] px-3 py-1.5 text-xs font-medium text-white transition hover:border-[#1db954] hover:text-[#1db954] sm:inline-flex"
             >
               API Config
             </Link>
@@ -222,7 +222,7 @@ export function AppShell({
 
         {/* Honest source banner */}
         {mode === "preview" ? (
-          <div className="border-b border-[#4f4f4f]/70 bg-[#9eff00] px-4 py-2.5 text-xs text-[#11131a] lg:px-7">
+          <div className="border-b border-[#4f4f4f]/70 bg-[#1db954] px-4 py-2.5 text-xs text-[#11131a] lg:px-7">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <p>
                 <strong className="font-semibold">

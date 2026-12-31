@@ -107,14 +107,14 @@ export default function LandingPage() {
               <a href="#pricing" className="inspiro-link">
                 Pricing
               </a>
-              <Link href="/login" className="inspiro-link text-[#9eff00]">
+              <Link href="/login" className="inspiro-link text-[#1db954]">
                 Sign in
               </Link>
             </nav>
           </div>
 
           <div
-            className="inspiro-display hidden select-none text-right text-[64px] text-[#9eff00] md:block lg:text-[108px]"
+            className="inspiro-display hidden select-none text-right text-[64px] text-[#1db954] md:block lg:text-[108px]"
             aria-label="2027 DPDP enforcement year"
           >
             (20/
@@ -130,7 +130,7 @@ export default function LandingPage() {
               <p className="mb-5 font-mono text-xs uppercase tracking-[0.18em] text-white/80">
                 SAST / IaC / SECRETS / DPDP RULES 2025
               </p>
-              <h1 className="inspiro-display text-[clamp(3.2rem,9.2vw,8.6rem)] uppercase text-[#9eff00]">
+              <h1 className="inspiro-display text-[clamp(3.2rem,9.2vw,8.6rem)] uppercase text-[#1db954]">
                 Privacy
                 <br />
                 Checks You
@@ -157,7 +157,7 @@ export default function LandingPage() {
                 <div className="mt-6 flex flex-wrap items-center gap-x-6 gap-y-3 text-sm font-semibold">
                   <Link
                     href="/dashboard"
-                    className="inline-flex items-center gap-2 rounded-full bg-[#9eff00] px-5 py-2.5 text-[#11131a] transition hover:bg-[#b5ff3b]"
+                    className="inline-flex items-center gap-2 rounded-full bg-[#1db954] px-5 py-2.5 text-[#11131a] transition hover:bg-[#1ed760]"
                   >
                     Open Dashboard
                     <ArrowRight className="h-4 w-4" />
@@ -191,7 +191,7 @@ export default function LandingPage() {
                   key={item.title}
                   className="inspiro-divider-dark grid gap-4 border-t py-8 sm:py-10 md:grid-cols-2 md:gap-8"
                 >
-                  <h3 className="inspiro-heading text-2xl text-[#9eff00] sm:text-3xl">
+                  <h3 className="inspiro-heading text-2xl text-[#1db954] sm:text-3xl">
                     {item.title}
                   </h3>
                   <p className="text-[15px] leading-[1.6] text-[#a6a9b6] sm:text-base">
@@ -264,7 +264,7 @@ export default function LandingPage() {
           >
             <div className="grid gap-10 lg:grid-cols-12 lg:items-start">
               <div className="lg:col-span-5">
-                <p className="font-mono text-xs uppercase tracking-[0.16em] text-[#9eff00]">
+                <p className="font-mono text-xs uppercase tracking-[0.16em] text-[#1db954]">
                   CI / PULL REQUESTS / SARIF 2.1.0
                 </p>
                 <h2 className="inspiro-heading mt-4 text-[clamp(2rem,4.2vw,3.6rem)] uppercase text-white">
@@ -279,15 +279,15 @@ export default function LandingPage() {
                 </p>
                 <ul className="inspiro-divider-dark mt-8 divide-y border-y text-sm text-neutral-200">
                   <li className="py-3.5">
-                    <span className="mr-2 text-[#9eff00]">/</span>
+                    <span className="mr-2 text-[#1db954]">/</span>
                     Redacted snippets only in SARIF, JSON, and Markdown
                   </li>
                   <li className="py-3.5">
-                    <span className="mr-2 text-[#9eff00]">/</span>
+                    <span className="mr-2 text-[#1db954]">/</span>
                     No LLM API key required for deterministic scans
                   </li>
                   <li className="py-3.5">
-                    <span className="mr-2 text-[#9eff00]">/</span>
+                    <span className="mr-2 text-[#1db954]">/</span>
                     Hardened container smoke-tested with{" "}
                     <code className="font-mono text-xs text-white">
                       --network=none
@@ -350,8 +350,8 @@ export default function LandingPage() {
                     <span
                       className={`mt-2 inline-flex rounded-full px-3 py-1 text-[11px] font-semibold uppercase tracking-wide ${
                         row.active
-                          ? "bg-[#11131a] text-[#9eff00]"
-                          : "bg-[#9eff00] text-[#11131a]"
+                          ? "bg-[#11131a] text-[#1db954]"
+                          : "bg-[#1db954] text-[#11131a]"
                       }`}
                     >
                       {row.status}
@@ -369,7 +369,7 @@ export default function LandingPage() {
           >
             <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
               <div>
-                <p className="font-mono text-xs uppercase tracking-[0.16em] text-[#9eff00]">
+                <p className="font-mono text-xs uppercase tracking-[0.16em] text-[#1db954]">
                   MEASURED / docs/EVALUATION.md
                 </p>
                 <h2 className="inspiro-heading mt-3 text-[clamp(2rem,4.2vw,3.6rem)] uppercase text-white">
@@ -411,7 +411,7 @@ export default function LandingPage() {
                       <td className="whitespace-nowrap px-4 py-4 font-mono text-white">
                         {row.pw001_003}
                       </td>
-                      <td className="whitespace-nowrap px-4 py-4 font-semibold text-[#9eff00]">
+                      <td className="whitespace-nowrap px-4 py-4 font-semibold text-[#1db954]">
                         {row.precision}
                       </td>
                       <td className="whitespace-nowrap py-4 pl-4 text-[#a6a9b6]">
@@ -445,7 +445,7 @@ export default function LandingPage() {
               <h2 className="inspiro-heading text-[clamp(2rem,4.5vw,3.8rem)] uppercase text-[#11131a]">
                 Open-Core / SaaS
               </h2>
-              <span className="rounded-full bg-[#11131a] px-3.5 py-1.5 text-[11px] font-semibold uppercase tracking-wide text-[#9eff00]">
+              <span className="rounded-full bg-[#11131a] px-3.5 py-1.5 text-[11px] font-semibold uppercase tracking-wide text-[#1db954]">
                 Provisional sketch — not live billing
               </span>
             </div>
@@ -475,7 +475,7 @@ export default function LandingPage() {
                 </ul>
               </div>
 
-              <div className="flex flex-col rounded-[22px] bg-[#9eff00] p-7 text-[#11131a]">
+              <div className="flex flex-col rounded-[22px] bg-[#1db954] p-7 text-[#11131a]">
                 <p className="font-mono text-xs uppercase tracking-wider text-[#11131a]/75">
                   02 / Hosted Starter
                 </p>
@@ -533,7 +533,7 @@ export default function LandingPage() {
 
           {/* Footer — dark rounded CTA card */}
           <footer className="inspiro-card-dark px-6 py-12 sm:px-10 sm:py-16 lg:py-20">
-            <h2 className="inspiro-display text-[clamp(2.4rem,6.5vw,5.8rem)] uppercase text-[#9eff00]">
+            <h2 className="inspiro-display text-[clamp(2.4rem,6.5vw,5.8rem)] uppercase text-[#1db954]">
               Ready To Scan?
               <br />
               Ship Safely.
@@ -562,7 +562,7 @@ export default function LandingPage() {
                 <Link href="/remediations" className="inspiro-link">
                   Remediations
                 </Link>
-                <Link href="/login" className="inspiro-link text-[#9eff00]">
+                <Link href="/login" className="inspiro-link text-[#1db954]">
                   Sign in
                 </Link>
               </div>

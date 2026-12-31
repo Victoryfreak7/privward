@@ -25,7 +25,7 @@ export function ConfidenceBadge({ confidence }: { confidence: string }) {
   const key = confidence.toLowerCase();
   let tone = "border-[#4f4f4f] bg-[#1a1d26] text-neutral-300";
   if (key === "high") {
-    tone = "border-[#9eff00]/45 bg-[#9eff00]/10 text-[#9eff00]";
+    tone = "border-[#1db954]/45 bg-[#1db954]/10 text-[#1db954]";
   } else if (key === "medium") {
     tone = "border-amber-300/45 bg-amber-400/10 text-amber-200";
   }
@@ -40,7 +40,7 @@ export function VerificationBadge({ status }: { status: string }) {
     key === "fix_verified_resolved" ||
     key === "approved_for_manual_pr"
   ) {
-    tone = "border-[#9eff00]/50 bg-[#9eff00]/12 text-[#9eff00]";
+    tone = "border-[#1db954]/50 bg-[#1db954]/12 text-[#1db954]";
   } else if (
     key === "regression_detected" ||
     key === "fix_validation_failed" ||
@@ -65,7 +65,7 @@ export function CommencementBadge({ status }: { status: string }) {
   const key = status.toLowerCase();
   let tone = "border-[#4f4f4f] bg-[#1a1d26] text-neutral-200";
   if (key === "in_force") {
-    tone = "border-[#9eff00]/50 bg-[#9eff00]/12 text-[#9eff00]";
+    tone = "border-[#1db954]/50 bg-[#1db954]/12 text-[#1db954]";
   } else if (key === "enacted_not_yet_commenced") {
     tone = "border-amber-300/50 bg-amber-400/15 text-amber-200";
   }
@@ -78,7 +78,7 @@ export function CertaintyBadge({ level }: { level: string }) {
   if (key === "direct_statutory_text") {
     tone = "border-sky-400/45 bg-sky-500/10 text-sky-200";
   } else if (key === "engineering_mapping") {
-    tone = "border-[#9eff00]/45 bg-[#9eff00]/10 text-[#9eff00]";
+    tone = "border-[#1db954]/45 bg-[#1db954]/10 text-[#1db954]";
   } else if (key === "requires_legal_interpretation") {
     tone = "border-amber-300/50 bg-amber-400/15 text-amber-200";
   }
